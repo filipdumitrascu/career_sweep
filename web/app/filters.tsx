@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { Filters } from "@/lib/jobs";
 import { DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
 
@@ -27,9 +28,14 @@ function useFilterUrl(filters: Filters) {
 export function SearchBar({ filters }: { filters: Filters }) {
   const { set, pending } = useFilterUrl(filters);
   const [q, setQ] = useState(filters.q);
-  const first = useRef(true);
+  const [urlQ, setUrlQ] = useState(filters.q);
+  if (filters.q !== urlQ) {
+    // the URL changed from outside (e.g. "Clear all"): React's "adjust state on prop change" pattern
+    setUrlQ(filters.q);
+    if (!filters.q) setQ("");
+  }
   useEffect(() => {
-    if (first.current) return void (first.current = false);
+    if (q === filters.q) return; // already searched (or first render)
     const t = setTimeout(() => set({ q }), 350);
     return () => clearTimeout(t);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -157,7 +163,7 @@ export function Logo({ domain, size = 32 }: { domain: string | null; size?: numb
 export function FilterPanel({ filters, companies, countries }: { filters: Filters; companies: Company[]; countries: Country[] }) {
   const { set } = useFilterUrl(filters);
   const [open, setOpen] = useState(false);
-  const active = [filters.country, filters.loc, filters.days, filters.degree, filters.exp, filters.posted].filter(Boolean).length +
+  const active = [filters.q, filters.country, filters.loc, filters.days, filters.degree, filters.exp, filters.posted].filter(Boolean).length +
     filters.company.length + filters.level.length + filters.family.length + filters.mode.length + filters.type.length;
 
   return (
@@ -168,9 +174,7 @@ export function FilterPanel({ filters, companies, countries }: { filters: Filter
           <span className="lg:hidden"> {open ? "▴" : "▾"}</span>
         </button>
         {active > 0 && (
-          // full reload on purpose: also resets the search box state
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href="/" className="text-xs text-muted hover:text-accent">Clear all</a>
+          <Link href="/" scroll={false} className="text-xs text-muted hover:text-accent">Clear all</Link>
         )}
       </div>
 
