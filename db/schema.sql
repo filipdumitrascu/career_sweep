@@ -1,5 +1,3 @@
--- Apply once: paste into the Supabase SQL editor, or `psql "$DATABASE_URL" -f db/schema.sql`.
-
 create extension if not exists unaccent;  -- so "Iasi" matches "Iași"
 
 create table if not exists companies (
