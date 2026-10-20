@@ -1,0 +1,22 @@
+"""Greenhouse public job board API: every job with its description in one request. Config: board."""
+
+import html
+
+from ..fetch import get_json
+from ..geo import countries_in
+
+
+def list_jobs(c):
+    d = get_json(f"https://boards-api.greenhouse.io/v1/boards/{c['board']}/jobs", params={"content": "true"})
+    return [
+        {
+            "source_id": str(j["id"]),
+            "title": j["title"],
+            "url": j["absolute_url"],
+            "description": html.unescape(j.get("content") or ""),  # content arrives HTML-escaped
+            "posted_at": j.get("first_published") or j.get("updated_at"),
+            "locations": [j["location"]["name"]],
+            "countries": countries_in(j["location"]["name"]),
+        }
+        for j in d["jobs"]
+    ]

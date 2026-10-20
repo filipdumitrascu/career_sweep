@@ -1,0 +1,100 @@
+"""Daily scan. Usage: python -m scraper.run [company-slug ...]   (no slugs = all companies)
+
+Needs DATABASE_URL in the environment. Exits 1 if any company failed, so GitHub emails you.
+"""
+
+import logging
+import os
+import sys
+import tomllib
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import psycopg
+
+from . import readers
+from .normalize import normalize
+
+log = logging.getLogger("scraper")
+
+COLUMNS = ["source_id", "title", "url", "locations", "countries", "skills", "seniority", "role_family",
+           "work_mode", "office_days", "employment_type", "degree", "years_min"]
+INSERT = (
+    f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
+    f"values (%s, coalesce(%s::timestamptz, now()), {', '.join(['%s'] * len(COLUMNS))}) "
+    "on conflict (company_id, source_id) do nothing"
+)
+
+
+def _detail(reader, company, job):
+    try:
+        return reader.detail(company, job)
+    except Exception as e:  # one broken job must not fail the company; it is retried tomorrow
+        log.warning("%s: detail failed for %s: %s", company["slug"], job["source_id"], e)
+        return None
+
+
+def scan(conn, company):
+    reader = readers.ALL[company["platform"]]
+    company_id = conn.execute(
+        "insert into companies (slug, name, domain, platform) values (%s, %s, %s, %s) "
+        "on conflict (slug) do update set name = excluded.name, domain = excluded.domain, platform = excluded.platform "
+        "returning id",
+        (company["slug"], company["name"], company.get("domain"), company["platform"]),
+    ).fetchone()[0]
+    conn.commit()
+
+    listed = {j["source_id"]: j for j in reader.list_jobs(company)}
+    if not listed:
+        raise RuntimeError("0 jobs listed - reader is probably broken")
+
+    known = {r[0] for r in conn.execute("select source_id from jobs where company_id = %s", (company_id,))}
+    new = [j for sid, j in listed.items() if sid not in known]
+    if hasattr(reader, "detail") and new:
+        with ThreadPoolExecutor(getattr(reader, "DETAIL_WORKERS", 4)) as pool:
+            new = [j for j in pool.map(lambda j: _detail(reader, company, j), new) if j]
+    rows = [normalize(j) for j in new]
+
+    gone = list(known - listed.keys())  # no longer on the company's site
+
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.executemany(INSERT, [(company_id, r.get("posted_at"), *(r.get(c) for c in COLUMNS)) for r in rows])
+        # A sudden big drop means a partial/broken listing, not mass removal: keep the jobs until a good scan.
+        removed = 0
+        if len(listed) >= 0.5 * len(known):
+            removed = conn.execute("delete from jobs where company_id = %s and source_id = any(%s)", (company_id, gone)).rowcount
+        else:
+            log.warning("%s: listed %d but %d are stored - not removing any", company["slug"], len(listed), len(known))
+        conn.execute(
+            "update companies set last_scan_at = now(), last_scan_ok = true, last_scan_jobs = %s where id = %s",
+            (len(listed), company_id),
+        )
+    log.info("%s: %d listed, %d new, %d removed", company["slug"], len(listed), len(rows), removed)
+
+
+def main(slugs: list[str]) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    companies = tomllib.loads((Path(__file__).parent / "companies.toml").read_text())["company"]
+    if slugs:
+        companies = [c for c in companies if c["slug"] in slugs]
+
+    failed = []
+    # prepare_threshold=None: works through Supabase's connection pooler
+    with psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=None) as conn:
+        for company in companies:
+            try:
+                scan(conn, company)
+            except Exception:
+                log.exception("%s: scan failed", company["slug"])
+                conn.rollback()
+                conn.execute("update companies set last_scan_at = now(), last_scan_ok = false where slug = %s", (company["slug"],))
+                conn.commit()
+                failed.append(company["slug"])
+    if failed:
+        log.error("failed: %s", ", ".join(failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

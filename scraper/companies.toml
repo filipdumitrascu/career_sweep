@@ -1,0 +1,82 @@
+# Every company we scan. Adding one = adding a block here (if its platform already has a reader).
+# platform = which file in scraper/readers/ handles it; the other keys are passed to that reader.
+
+[[company]]
+slug = "google"
+name = "Google"
+domain = "google.com"
+platform = "google"
+
+[[company]]
+slug = "microsoft"
+name = "Microsoft"
+domain = "microsoft.com"
+platform = "microsoft"
+
+[[company]]
+slug = "amazon"
+name = "Amazon"
+domain = "amazon.com"
+platform = "amazon"
+
+[[company]]
+slug = "adobe"
+name = "Adobe"
+domain = "adobe.com"
+platform = "workday"
+host = "adobe.wd5.myworkdayjobs.com"
+tenant = "adobe"
+site = "external_experienced"
+
+[[company]]
+slug = "crowdstrike"
+name = "CrowdStrike"
+domain = "crowdstrike.com"
+platform = "workday"
+host = "crowdstrike.wd5.myworkdayjobs.com"
+tenant = "crowdstrike"
+site = "crowdstrikecareers"
+
+[[company]]
+slug = "nxp"
+name = "NXP Semiconductors"
+domain = "nxp.com"
+platform = "workday"
+host = "nxp.wd3.myworkdayjobs.com"
+tenant = "nxp"
+site = "careers"
+
+[[company]]
+slug = "stripe"
+name = "Stripe"
+domain = "stripe.com"
+platform = "greenhouse"
+board = "stripe"
+
+[[company]]
+slug = "endava"
+name = "Endava"
+domain = "endava.com"
+platform = "smartrecruiters"
+board = "Endava"
+
+[[company]]
+slug = "continental"
+name = "Continental"
+domain = "continental.com"
+platform = "smartrecruiters"
+board = "Continental"
+
+[[company]]
+slug = "bosch"
+name = "Bosch"
+domain = "bosch.com"
+platform = "smartrecruiters"
+board = "BoschGroup"
+
+[[company]]
+slug = "ubisoft"
+name = "Ubisoft"
+domain = "ubisoft.com"
+platform = "smartrecruiters"
+board = "Ubisoft2"

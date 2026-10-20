@@ -1,0 +1,13 @@
+# secrets - never commit real values; .env.example lists the names
+.env
+.env.*
+!.env.example
+
+.venv/
+__pycache__/
+node_modules/
+.next/
+
+
+# personal Claude Code settings (the shared .claude/settings.json IS committed)
+.claude/settings.local.json
