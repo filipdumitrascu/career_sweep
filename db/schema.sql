@@ -1,4 +1,5 @@
 create extension if not exists unaccent;  -- so "Iasi" matches "Iași"
+create extension if not exists pg_trgm;   -- index for "contains" search
 
 create table if not exists companies (
   id             serial primary key,
@@ -20,6 +21,7 @@ create table if not exists jobs (
   locations       text[] not null default '{}',  -- display strings, e.g. 'Bucharest, Romania'
   countries       text[] not null default '{}',  -- ISO-2 codes, e.g. '{RO,DE}'
   skills          text[] not null default '{}',  -- e.g. '{Python,AWS}', read from the description (not stored)
+  search_text     text not null default '',      -- lowercase, no accents: title + skills + company (search box)
   posted_at       timestamptz not null default now(),  -- company's date, else first time we saw it
   seniority       text,                -- intern|entry|mid|senior|staff|lead|director, null = unknown
   role_family     text,
@@ -34,6 +36,13 @@ create table if not exists jobs (
 create index if not exists jobs_countries_idx on jobs using gin (countries);
 create index if not exists jobs_recent        on jobs (posted_at desc);
 create index if not exists jobs_company_idx   on jobs (company_id);
+create index if not exists jobs_search_trgm   on jobs using gin (search_text gin_trgm_ops);
+
+-- Filter counts, refreshed by the scanner after each run (cheaper than counting on every click).
+create materialized view if not exists company_counts as
+  select company_id, count(*)::int as jobs from jobs group by company_id;
+create materialized view if not exists country_counts as
+  select code, count(*)::int as jobs from jobs, unnest(countries) code group by code;
 
 -- Supabase exposes tables through a public REST API; with RLS on and no policies, that API sees nothing.
 -- Our scanner and website connect directly as the database owner, which bypasses RLS.

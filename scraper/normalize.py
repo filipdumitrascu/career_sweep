@@ -7,6 +7,12 @@ None means "unknown" - better than a wrong guess.
 
 import html
 import re
+import unicodedata
+
+
+def fold(s: str) -> str:
+    """Lowercase without accents ("Iași" -> "iasi"); the website folds search words the same way."""
+    return "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))
 
 
 def html_to_text(s: str | None) -> str:

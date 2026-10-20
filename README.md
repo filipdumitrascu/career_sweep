@@ -40,8 +40,8 @@ export DATABASE_URL=...                      # or a local Postgres
 ```
 
 Local Postgres instead of Supabase:
-`docker run -d --name jobatlas-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=jobatlas -p 54329:5432 postgres:17-alpine`
-then `DATABASE_URL=postgresql://postgres:postgres@localhost:54329/jobatlas`.
+`docker run -d --name careersweep-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=careersweep -p 54329:5432 postgres:17-alpine`
+then `DATABASE_URL=postgresql://postgres:postgres@localhost:54329/careersweep`.
 
 ## Adding a company
 

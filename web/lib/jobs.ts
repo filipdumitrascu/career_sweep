@@ -47,9 +47,9 @@ export function parseFilters(p: Params): Filters {
 
 function where(f: Filters) {
   const w = [sql`true`];
-  // Every word must appear in the title, skills or company. shortcut: no index; add pg_trgm at ~500k jobs.
-  for (const word of f.q.split(/\s+/).filter(Boolean).slice(0, 8))
-    w.push(sql`unaccent(j.title || ' ' || array_to_string(j.skills, ' ') || ' ' || c.name) ilike unaccent(${"%" + word + "%"})`);
+  // Every word must appear in title, skills or company; search_text is pre-folded and trigram-indexed.
+  for (const word of fold(f.q).split(/\s+/).filter(Boolean).slice(0, 8))
+    w.push(sql`j.search_text like ${"%" + word.replace(/[\\%_]/g, "\\$&") + "%"}`);
   if (f.country) w.push(sql`${f.country} = any(j.countries)`);
   if (f.loc) w.push(sql`unaccent(array_to_string(j.locations, ' ')) ilike unaccent(${"%" + f.loc + "%"})`);
   if (f.company.length) w.push(sql`c.slug = any(${f.company})`);
@@ -82,18 +82,24 @@ export type JobRow = {
   employment_type: string | null;
   company: string;
   domain: string | null;
-  total: number;
 };
 
+// "Iași" -> "iasi", same as fold() in scraper/normalize.py
+const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+
 export async function searchJobs(f: Filters) {
-  const rows = await sql<JobRow[]>`
-    select j.id, j.title, j.locations, j.posted_at, j.seniority, j.work_mode, j.office_days, j.employment_type,
-           c.name as company, c.domain, count(*) over()::int as total
-    from jobs j join companies c on c.id = j.company_id
-    where ${where(f)}
-    order by j.posted_at ${f.sort === "old" ? sql`asc` : sql`desc`}, j.id
-    limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`;
-  return { rows, total: rows[0]?.total ?? 0 };
+  // Separate count: a window count would make Postgres read every match before returning 30.
+  const [rows, [{ total }]] = await Promise.all([
+    sql<JobRow[]>`
+      select j.id, j.title, j.locations, j.posted_at, j.seniority, j.work_mode, j.office_days, j.employment_type,
+             c.name as company, c.domain
+      from jobs j join companies c on c.id = j.company_id
+      where ${where(f)}
+      order by j.posted_at ${f.sort === "old" ? sql`asc` : sql`desc`}, j.id
+      limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`,
+    sql<{ total: number }[]>`select count(*)::int as total from jobs j join companies c on c.id = j.company_id where ${where(f)}`,
+  ]);
+  return { rows, total };
 }
 
 export type JobDetail = JobRow & {
@@ -119,13 +125,11 @@ export async function getJob(id: string) {
 
 export async function getFacets() {
   const [companies, countries] = await Promise.all([
+    // counts come from materialized views the scanner refreshes after each run
     sql<{ slug: string; name: string; domain: string | null; jobs: number }[]>`
-      select c.slug, c.name, c.domain, count(j.id)::int as jobs
-      from companies c left join jobs j on j.company_id = c.id
-      group by c.id order by c.name`,
-    sql<{ code: string; jobs: number }[]>`
-      select code, count(*)::int as jobs from jobs, unnest(countries) code
-      group by code order by jobs desc`,
+      select c.slug, c.name, c.domain, coalesce(cc.jobs, 0) as jobs
+      from companies c left join company_counts cc on cc.company_id = c.id order by c.name`,
+    sql<{ code: string; jobs: number }[]>`select code, jobs from country_counts order by jobs desc`,
   ]);
   return { companies, countries };
 }

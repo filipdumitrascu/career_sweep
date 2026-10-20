@@ -1,7 +1,7 @@
 """Run: python -m scraper.test_normalize"""
 
 from .geo import countries_in
-from .normalize import html_to_text, normalize
+from .normalize import fold, html_to_text, normalize
 
 
 def n(title, description="", **kw):
@@ -52,6 +52,10 @@ def test_skills():
     assert n("Dev", "Java/Kotlin, Node.js, ASP.NET, machine learning; excellent communication")["skills"] == \
         ["Java", "Kotlin", "Node.js", ".NET", "Machine Learning"]
     assert n("Embedded Software Engineer")["skills"] == ["Embedded"]  # the title counts too
+
+
+def test_fold():
+    assert fold("Iași Brașov Ţară") == "iasi brasov tara"
 
 
 def test_countries():

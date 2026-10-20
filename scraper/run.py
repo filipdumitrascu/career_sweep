@@ -13,11 +13,11 @@ from pathlib import Path
 import psycopg
 
 from . import readers
-from .normalize import normalize
+from .normalize import fold, normalize
 
 log = logging.getLogger("scraper")
 
-COLUMNS = ["source_id", "title", "url", "locations", "countries", "skills", "seniority", "role_family",
+COLUMNS = ["source_id", "title", "url", "locations", "countries", "skills", "search_text", "seniority", "role_family",
            "work_mode", "office_days", "employment_type", "degree", "years_min"]
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
@@ -54,6 +54,8 @@ def scan(conn, company):
         with ThreadPoolExecutor(getattr(reader, "DETAIL_WORKERS", 4)) as pool:
             new = [j for j in pool.map(lambda j: _detail(reader, company, j), new) if j]
     rows = [normalize(j) for j in new]
+    for r in rows:
+        r["search_text"] = fold(" ".join([r["title"], *r["skills"], company["name"]]))
 
     gone = list(known - listed.keys())  # no longer on the company's site
 
@@ -91,6 +93,9 @@ def main(slugs: list[str]) -> int:
                 conn.execute("update companies set last_scan_at = now(), last_scan_ok = false where slug = %s", (company["slug"],))
                 conn.commit()
                 failed.append(company["slug"])
+        conn.execute("refresh materialized view company_counts")
+        conn.execute("refresh materialized view country_counts")
+        conn.commit()
     if failed:
         log.error("failed: %s", ", ".join(failed))
     return 1 if failed else 0
