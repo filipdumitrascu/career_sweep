@@ -9,5 +9,5 @@ node_modules/
 .next/
 
 
-# personal Claude Code settings (the shared .claude/settings.json IS committed)
-.claude/settings.local.json
+# personal Claude Code settings
+.claude/*
