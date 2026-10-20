@@ -174,7 +174,7 @@ export function FilterPanel({ filters, companies, countries }: { filters: Filter
           <span className="lg:hidden"> {open ? "▴" : "▾"}</span>
         </button>
         {active > 0 && (
-          <Link href="/" scroll={false} className="text-xs text-muted hover:text-accent">Clear all</Link>
+          <Link prefetch={false} href="/" scroll={false} className="text-xs text-muted hover:text-accent">Clear all</Link>
         )}
       </div>
 

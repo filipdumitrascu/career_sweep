@@ -50,7 +50,7 @@ function where(f: Filters) {
   // Every word must appear in title, skills or company; search_text is pre-folded and trigram-indexed.
   for (const word of fold(f.q).split(/\s+/).filter(Boolean).slice(0, 8))
     w.push(sql`j.search_text like ${"%" + word.replace(/[\\%_]/g, "\\$&") + "%"}`);
-  if (f.country) w.push(sql`${f.country} = any(j.countries)`);
+  if (f.country) w.push(sql`j.countries @> ${[f.country]}`); // @> can use the GIN index, "= any" can't
   if (f.loc) w.push(sql`unaccent(array_to_string(j.locations, ' ')) ilike unaccent(${"%" + f.loc + "%"})`);
   if (f.company.length) w.push(sql`c.slug = any(${f.company})`);
   if (f.level.length) w.push(sql`j.seniority = any(${f.level})`);

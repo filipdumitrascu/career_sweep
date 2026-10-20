@@ -4,6 +4,8 @@ import { FilterPanel, Logo, SearchBar } from "./filters";
 import { getFacets, getJob, PAGE_SIZE, parseFilters, searchJobs, type JobRow, type Params } from "@/lib/jobs";
 import { countryName, DEGREES, FAMILIES, formatDate, LEVELS, MODES, TYPES } from "@/lib/labels";
 
+// prefetch={false} on every link: each job card is a link, and prefetching ~30 of them per page view ran
+// ~150 queries at once and exhausted Supabase's free connection pool (requests hung until timeout).
 export default function Explore(props: PageProps<"/">) {
   return (
     <Suspense fallback={<div className="p-8 text-sm text-muted">Loading jobs…</div>}>
@@ -51,7 +53,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Link href="/" className="shrink-0 text-lg font-bold tracking-tight">
+          <Link prefetch={false} href="/" className="shrink-0 text-lg font-bold tracking-tight">
             Career<span className="text-accent">Sweep</span>
           </Link>
           <SearchBar filters={filters} />
@@ -66,7 +68,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           <ul className="divide-y divide-line rounded-xl border border-line">
             {rows.map((r) => (
               <li key={r.id}>
-                <Link
+                <Link prefetch={false}
                   href={hrefWith(params, { job: r.id })}
                   scroll={false}
                   className={`flex gap-3 p-3 hover:bg-hover ${r.id === jobId ? "bg-hover" : ""}`}
@@ -90,9 +92,9 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           </ul>
           {pages > 1 && (
             <nav className="flex items-center justify-between py-4 text-sm" aria-label="Pages">
-              {filters.page > 1 ? <Link href={hrefWith(params, { page: filters.page - 1, job: undefined })}>← Previous</Link> : <span />}
+              {filters.page > 1 ? <Link prefetch={false} href={hrefWith(params, { page: filters.page - 1, job: undefined })}>← Previous</Link> : <span />}
               <span className="text-muted">Page {filters.page} of {pages}</span>
-              {filters.page < pages ? <Link href={hrefWith(params, { page: filters.page + 1, job: undefined })}>Next →</Link> : <span />}
+              {filters.page < pages ? <Link prefetch={false} href={hrefWith(params, { page: filters.page + 1, job: undefined })}>Next →</Link> : <span />}
             </nav>
           )}
         </section>
@@ -100,7 +102,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         <section aria-label="Job details" className={job ? "fixed inset-0 z-40 overflow-y-auto bg-bg p-4 lg:static lg:z-auto lg:overflow-visible lg:p-0 lg:py-3" : "hidden lg:block lg:py-3"}>
           {job ? (
             <article className="rounded-xl border border-line p-5 lg:sticky lg:top-[69px] lg:max-h-[calc(100dvh-81px)] lg:overflow-y-auto">
-              <Link href={hrefWith(params, { job: undefined })} scroll={false} className="mb-3 inline-block text-sm text-muted lg:hidden">
+              <Link prefetch={false} href={hrefWith(params, { job: undefined })} scroll={false} className="mb-3 inline-block text-sm text-muted lg:hidden">
                 ← Back to jobs
               </Link>
               <div className="flex items-center gap-3">
