@@ -1,41 +1,32 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import type { Filters } from "@/lib/jobs";
-import { DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
+import { useEffect, useMemo, useState } from "react";
+import { EXPERIENCE, fold, type Facets, type Filters } from "@/lib/filters";
+import { CONTINENTS } from "@/lib/geo";
+import { countryName, DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
 
-type Company = { slug: string; name: string; domain: string | null; jobs: number };
-type Country = { code: string; name: string; jobs: number }; // name computed on the server so it matches after hydration
+type Set = (changes: Partial<Filters>) => void;
 
-// Filters live in the URL, so every search is shareable and survives reloads.
-function useFilterUrl(filters: Filters) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const set = (changes: Record<string, string | string[]>) => {
-    const p = new URLSearchParams();
-    const all = { ...filters, ...changes, page: "", job: "" };
-    for (const [k, v] of Object.entries(all)) {
-      const s = Array.isArray(v) ? v.join(",") : String(v);
-      if (s && !(k === "sort" && s === "new")) p.set(k, s);
-    }
-    start(() => router.replace(p.size ? `/?${p}` : "/", { scroll: false }));
-  };
-  return { set, pending };
+export function Logo({ domain, size = 32 }: { domain: string | null; size?: number }) {
+  const src = logoUrl(domain);
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 self-start rounded bg-white object-contain" loading="lazy" />
+  ) : (
+    <span style={{ width: size, height: size }} className="shrink-0 rounded bg-hover" />
+  );
 }
 
-export function SearchBar({ filters }: { filters: Filters }) {
-  const { set, pending } = useFilterUrl(filters);
-  const [q, setQ] = useState(filters.q);
-  const [urlQ, setUrlQ] = useState(filters.q);
-  if (filters.q !== urlQ) {
+export function SearchBar({ value, sort, set, loading }: { value: string; sort: Filters["sort"]; set: Set; loading: boolean }) {
+  const [q, setQ] = useState(value);
+  const [urlQ, setUrlQ] = useState(value);
+  if (value !== urlQ) {
     // the URL changed from outside (e.g. "Clear all"): React's "adjust state on prop change" pattern
-    setUrlQ(filters.q);
-    if (!filters.q) setQ("");
+    setUrlQ(value);
+    setQ(value);
   }
   useEffect(() => {
-    if (q === filters.q) return; // already searched (or first render)
+    if (q === value) return;
     const t = setTimeout(() => set({ q }), 350);
     return () => clearTimeout(t);
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -50,16 +41,11 @@ export function SearchBar({ filters }: { filters: Filters }) {
         aria-label="Search jobs"
         className="w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
       />
-      <select
-        value={filters.sort}
-        onChange={(e) => set({ sort: e.target.value })}
-        aria-label="Sort"
-        className="rounded-lg border border-line bg-surface px-2 py-2 text-sm"
-      >
+      <select value={sort} onChange={(e) => set({ sort: e.target.value as Filters["sort"] })} aria-label="Sort" className="rounded-lg border border-line bg-surface px-2 py-2 text-sm">
         <option value="new">Newest first</option>
         <option value="old">Oldest first</option>
       </select>
-      <span className={`h-2 w-2 shrink-0 rounded-full bg-accent ${pending ? "animate-pulse" : "invisible"}`} />
+      <span className={`h-2 w-2 shrink-0 rounded-full bg-accent ${loading ? "animate-pulse" : "invisible"}`} />
     </div>
   );
 }
@@ -73,21 +59,15 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Checks({ options, value, onChange }: { options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
+function Chips({ options, value, onChange, single }: { options: Record<string, string>; value: string[]; onChange: (v: string[]) => void; single?: boolean }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {Object.entries(options).map(([k, label]) => {
         const on = value.includes(k);
+        const next = on ? value.filter((x) => x !== k) : single ? [k] : [...value, k];
         return (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])}
-            className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-              on ? "border-accent bg-accent text-white" : "border-line hover:border-muted"
-            }`}
-          >
+          <button key={k} type="button" aria-pressed={on} onClick={() => onChange(next)}
+            className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${on ? "border-accent bg-accent text-white" : "border-line hover:border-muted"}`}>
             {label}
           </button>
         );
@@ -99,49 +79,34 @@ function Checks({ options, value, onChange }: { options: Record<string, string>;
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm">
-      {options.map(([v, l]) => (
-        <option key={v} value={v}>{l}</option>
-      ))}
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
 }
 
-function CompanyPicker({ companies, value, onChange }: { companies: Company[]; value: string[]; onChange: (v: string[]) => void }) {
+const inputClass = "w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
+
+// A text box that opens a list: type to narrow it, click to (un)select, selections show as removable chips.
+function Dropdown({ placeholder, chips, onRemove, children }: {
+  placeholder: string; chips: { key: string; label: string }[]; onRemove: (key: string) => void;
+  children: (text: string) => React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const shown = companies.filter((c) => c.name.toLowerCase().includes(text.toLowerCase()));
-  const toggle = (slug: string) => onChange(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
-
   return (
     <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onFocus={() => setOpen(true)}
-        placeholder="Search companies…"
-        aria-label="Search companies"
-        className="w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-      />
+      <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setOpen(true)} placeholder={placeholder} aria-label={placeholder} className={inputClass} />
       {open && (
-        <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-line bg-surface py-1 shadow-lg">
-          {shown.map((c) => (
-            <li key={c.slug}>
-              <button type="button" onClick={() => toggle(c.slug)} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-hover">
-                <input type="checkbox" readOnly checked={value.includes(c.slug)} tabIndex={-1} className="accent-accent" />
-                <Logo domain={c.domain} size={18} />
-                <span className="flex-1 truncate">{c.name}</span>
-                <span className="text-xs text-muted">{c.jobs}</span>
-              </button>
-            </li>
-          ))}
-          {!shown.length && <li className="px-2 py-1.5 text-sm text-muted">No company found</li>}
+        // a pick clears the typed text, so the next search starts fresh; the list stays open for more picks
+        <ul onClick={() => setText("")} className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-line bg-surface py-1 shadow-lg">
+          {children(fold(text.trim()))}
         </ul>
       )}
-      {value.length > 0 && (
+      {chips.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {value.map((slug) => (
-            <button key={slug} type="button" onClick={() => toggle(slug)} className="rounded-full bg-hover px-2 py-0.5 text-xs" aria-label={`Remove ${slug}`}>
-              {companies.find((c) => c.slug === slug)?.name ?? slug} ✕
+          {chips.map((c) => (
+            <button key={c.key} type="button" onClick={() => onRemove(c.key)} className="rounded-full bg-hover px-2 py-0.5 text-xs" aria-label={`Remove ${c.label}`}>
+              {c.label} ✕
             </button>
           ))}
         </div>
@@ -150,21 +115,91 @@ function CompanyPicker({ companies, value, onChange }: { companies: Company[]; v
   );
 }
 
-export function Logo({ domain, size = 32 }: { domain: string | null; size?: number }) {
-  const src = logoUrl(domain);
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 self-start rounded bg-white object-contain" loading="lazy" />
-  ) : (
-    <span style={{ width: size, height: size }} className="shrink-0 rounded bg-hover" />
+function Option({ checked, onClick, indent = 0, children }: { checked: boolean; onClick: () => void; indent?: number; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} style={{ paddingLeft: 8 + indent * 18 }} className="flex w-full items-center gap-2 py-1.5 pr-2 text-left text-sm hover:bg-hover">
+      <input type="checkbox" readOnly checked={checked} tabIndex={-1} className="accent-accent" />
+      {children}
+    </button>
   );
 }
 
-export function FilterPanel({ filters, companies, countries }: { filters: Filters; companies: Company[]; countries: Country[] }) {
-  const { set } = useFilterUrl(filters);
+const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const empty = <li className="px-2 py-1.5 text-sm text-muted">Nothing found</li>;
+
+function MultiSelect({ placeholder, options, value, onChange }: {
+  placeholder: string; options: { value: string; label: string; hint?: string | number; domain?: string | null }[];
+  value: string[]; onChange: (v: string[]) => void;
+}) {
+  const label = (v: string) => options.find((o) => o.value === v)?.label ?? v;
+  return (
+    <Dropdown placeholder={placeholder} chips={value.map((v) => ({ key: v, label: label(v) }))} onRemove={(v) => onChange(toggle(value, v))}>
+      {(text) => {
+        const shown = options.filter((o) => fold(o.label).includes(text));
+        return shown.length ? shown.map((o) => (
+          <li key={o.value}>
+            <Option checked={value.includes(o.value)} onClick={() => onChange(toggle(value, o.value))}>
+              {o.domain !== undefined && <Logo domain={o.domain} size={18} />}
+              <span className="flex-1 truncate">{o.label}</span>
+              {o.hint !== undefined && <span className="text-xs text-muted">{o.hint}</span>}
+            </Option>
+          </li>
+        )) : empty;
+      }}
+    </Dropdown>
+  );
+}
+
+// One search-first box for continents, countries and cities (like LinkedIn/Airbnb): suggestions when empty,
+// ranked matches when typing. Scales to any number of cities because only ~10 rows are ever shown.
+function LocationPicker({ countries, places, value, onChange }: {
+  countries: Facets["countries"]; places: Facets["places"]; value: string[]; onChange: (v: string[]) => void;
+}) {
+  type Hit = { t: string; name: string; kind: string; jobs: number };
+  const all = useMemo<Hit[]>(() => [
+    ...Object.entries(CONTINENTS).map(([t, c]) => ({ t, name: c.name, kind: "region", jobs: 1e9 })),
+    ...countries.map((c) => ({ t: c.code, name: countryName(c.code), kind: "country", jobs: c.jobs })),
+    ...places.map((p) => ({ t: p.place, name: `${p.place.slice(3)}, ${countryName(p.place.slice(0, 2))}`, kind: "city", jobs: p.jobs })),
+  ], [countries, places]);
+
+  const label = (t: string) => all.find((h) => h.t === t)?.name ?? t;
+  const pick = (t: string) => onChange(toggle(value, t));
+  const row = (h: Hit) => (
+    <li key={h.t}>
+      <Option checked={value.includes(h.t)} onClick={() => pick(h.t)}>
+        <span className="flex-1 truncate">{h.name}</span>
+        <span className="text-xs text-muted">{h.kind}</span>
+      </Option>
+    </li>
+  );
+  const heading = (text: string) => <li key={text} className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{text}</li>;
+
+  return (
+    <Dropdown placeholder="Continent, country or city…" chips={value.map((t) => ({ key: t, label: label(t) }))} onRemove={pick}>
+      {(text) => {
+        if (!text) {
+          const of = (kind: string, n: number) => all.filter((h) => h.kind === kind).slice(0, n);
+          return [heading("Regions"), ...of("region", 6).map(row), heading("Popular countries"), ...of("country", 6).map(row),
+            heading("Popular cities"), ...of("city", 6).map(row)];
+        }
+        // Names starting with the text first (e.g. "bu" -> Bulgaria, Bucharest), then by number of jobs.
+        const hits = all
+          .map((h) => ({ h, at: fold(h.name).indexOf(text) }))
+          .filter((x) => x.at >= 0)
+          .sort((a, b) => Number(a.at > 0) - Number(b.at > 0) || b.h.jobs - a.h.jobs)
+          .slice(0, 12);
+        return hits.length ? hits.map((x) => row(x.h)) : empty;
+      }}
+    </Dropdown>
+  );
+}
+
+const ROLE_OPTIONS = Object.entries(FAMILIES).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+
+export function FilterPanel({ filters, set, facets }: { filters: Filters; set: Set; facets: Facets | undefined }) {
   const [open, setOpen] = useState(false);
-  const active = [filters.q, filters.country, filters.loc, filters.days, filters.degree, filters.exp, filters.posted].filter(Boolean).length +
-    filters.company.length + filters.level.length + filters.family.length + filters.mode.length + filters.type.length;
+  const active = [filters.q, filters.exp, filters.degree, filters.posted].filter(Boolean).length +
+    filters.loc.length + filters.company.length + filters.level.length + filters.family.length + filters.mode.length + filters.type.length;
 
   return (
     <aside className="lg:sticky lg:top-[57px] lg:max-h-[calc(100dvh-57px)] lg:overflow-y-auto lg:pr-2">
@@ -174,89 +209,44 @@ export function FilterPanel({ filters, companies, countries }: { filters: Filter
           <span className="lg:hidden"> {open ? "▴" : "▾"}</span>
         </button>
         {active > 0 && (
-          <Link prefetch={false} href="/" scroll={false} className="text-xs text-muted hover:text-accent">Clear all</Link>
+          <button type="button" onClick={() => set({ ...emptyChanges })} className="text-xs text-muted hover:text-accent">Clear all</button>
         )}
       </div>
 
       <div className={`${open ? "block" : "hidden"} lg:block`}>
         <Group title="Location">
-          <div className="space-y-2">
-            <Select
-              label="Country"
-              value={filters.country}
-              onChange={(country) => set({ country })}
-              options={[["", "All countries"], ...countries.map((c): [string, string] => [c.code, `${c.name} (${c.jobs})`])]}
-            />
-            <input
-              key={filters.loc}
-              defaultValue={filters.loc}
-              onBlur={(e) => e.target.value !== filters.loc && set({ loc: e.target.value })}
-              onKeyDown={(e) => e.key === "Enter" && set({ loc: e.currentTarget.value })}
-              placeholder="City (e.g. Bucharest, Cluj)"
-              aria-label="City"
-              className="w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-            />
-          </div>
+          <LocationPicker countries={facets?.countries ?? []} places={facets?.places ?? []} value={filters.loc} onChange={(loc) => set({ loc })} />
         </Group>
-
         <Group title="Company">
-          <CompanyPicker companies={companies} value={filters.company} onChange={(company) => set({ company })} />
+          <MultiSelect placeholder="Search companies…" value={filters.company} onChange={(company) => set({ company })}
+            options={(facets?.companies ?? []).map((c) => ({ value: c.slug, label: c.name, hint: c.jobs, domain: c.domain }))} />
         </Group>
-
         <Group title="Experience level">
-          <Checks options={LEVELS} value={filters.level} onChange={(level) => set({ level })} />
+          <Chips options={LEVELS} value={filters.level} onChange={(level) => set({ level })} />
         </Group>
-
-        <Group title="My years of experience">
-          <Select
-            label="Years of experience"
-            value={filters.exp}
-            onChange={(exp) => set({ exp })}
-            options={[["", "Any"], ...[0, 1, 2, 3, 5, 7, 10].map((y): [string, string] => [String(y), `${y === 0 ? "No experience" : `${y} year${y > 1 ? "s" : ""}`} - hide jobs asking more`])]}
-          />
+        <Group title="My experience">
+          <Chips single options={Object.fromEntries(Object.entries(EXPERIENCE).map(([k, e]) => [k, e.label]))}
+            value={filters.exp ? [filters.exp] : []} onChange={([exp = ""]) => set({ exp })} />
         </Group>
-
         <Group title="Role">
-          <Checks options={FAMILIES} value={filters.family} onChange={(family) => set({ family })} />
+          <MultiSelect placeholder="Search roles…" options={ROLE_OPTIONS} value={filters.family} onChange={(family) => set({ family })} />
         </Group>
-
         <Group title="Work mode">
-          <Checks options={MODES} value={filters.mode} onChange={(mode) => set({ mode })} />
-          <div className="mt-2">
-            <Select
-              label="Office days per week"
-              value={filters.days}
-              onChange={(days) => set({ days })}
-              options={[["", "Any office days"], ["0", "Fully remote"], ...[1, 2, 3, 4].map((d): [string, string] => [String(d), `At most ${d} day${d > 1 ? "s" : ""}/week in office`])]}
-            />
-          </div>
+          <Chips options={MODES} value={filters.mode} onChange={(mode) => set({ mode })} />
         </Group>
-
         <Group title="Employment">
-          <Checks options={TYPES} value={filters.type} onChange={(type) => set({ type })} />
+          <Chips options={TYPES} value={filters.type} onChange={(type) => set({ type })} />
         </Group>
-
         <Group title="My degree">
-          <Select
-            label="Degree"
-            value={filters.degree}
-            onChange={(degree) => set({ degree })}
-            options={[["", "Any"], ["none", "No degree"], ...Object.entries(DEGREES)]}
-          />
+          <Select label="Degree" value={filters.degree} onChange={(degree) => set({ degree })} options={[["", "Any"], ["none", "No degree"], ...Object.entries(DEGREES)]} />
         </Group>
-
         <Group title="Posted">
-          <Select
-            label="Posted within"
-            value={filters.posted}
-            onChange={(posted) => set({ posted })}
-            options={[["", "Any time"], ["1", "Last 24 hours"], ["3", "Last 3 days"], ["7", "Last week"], ["30", "Last month"]]}
-          />
+          <Select label="Posted within" value={filters.posted} onChange={(posted) => set({ posted })}
+            options={[["", "Any time"], ["1", "Last 24 hours"], ["3", "Last 3 days"], ["7", "Last week"], ["30", "Last month"]]} />
         </Group>
-        <p className="pb-6 text-xs text-muted">
-          Level, degree, experience and office days are read from the job text. Jobs that don&apos;t state them are kept visible.
-        </p>
       </div>
     </aside>
   );
 }
+
+const emptyChanges: Partial<Filters> = { q: "", loc: [], company: [], level: [], family: [], mode: [], type: [], exp: "", degree: "", posted: "" };

@@ -8,7 +8,8 @@ scraper/   Python. Daily scan: reads each company's careers site -> Postgres
   companies.toml     the list of companies (adding one = one block)
   readers/           one file per hiring platform (workday, greenhouse, smartrecruiters, amazon, google, microsoft)
   normalize.py       rules that read level / work mode / office days / degree / years from the job text
-web/       Next.js website (Explore page)
+web/       Next.js website: a static Explore page that loads jobs from /api/jobs
+           (API answers are cached by Vercel's CDN for an hour; data changes once a day)
 db/schema.sql        database tables
 .github/workflows/scrape.yml   runs the scan every day at 07:00 Romania time
 ```
@@ -42,6 +43,11 @@ export DATABASE_URL=...                      # or a local Postgres
 Local Postgres instead of Supabase:
 `docker run -d --name careersweep-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=careersweep -p 54329:5432 postgres:17-alpine`
 then `DATABASE_URL=postgresql://postgres:postgres@localhost:54329/careersweep`.
+
+## Changing the database
+
+New setups run `db/schema.sql`. Changes to an existing database are files in `db/migrations/`:
+run the new file in the Supabase SQL editor **first**, then push the code that needs it.
 
 ## Adding a company
 

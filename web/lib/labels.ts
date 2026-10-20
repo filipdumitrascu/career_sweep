@@ -45,8 +45,8 @@ export const countryName = (code: string) => {
   }
 };
 
-export const formatDate = (d: Date) =>
-  d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const formatDate = (d: string | Date) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // shortcut: Google's favicon service as logo source; store real logos per company when design matters.
 export const logoUrl = (domain: string | null) =>

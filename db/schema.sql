@@ -20,6 +20,7 @@ create table if not exists jobs (
   url             text not null,       -- official job page ("Apply" button)
   locations       text[] not null default '{}',  -- display strings, e.g. 'Bucharest, Romania'
   countries       text[] not null default '{}',  -- ISO-2 codes, e.g. '{RO,DE}'
+  places          text[] not null default '{}',  -- 'Country:City' for the location filter, e.g. '{RO:Bucharest}'
   skills          text[] not null default '{}',  -- e.g. '{Python,AWS}', read from the description (not stored)
   search_text     text not null default '',      -- lowercase, no accents: title + skills + company (search box)
   posted_at       timestamptz not null default now(),  -- company's date, else first time we saw it
@@ -36,6 +37,7 @@ create table if not exists jobs (
 create index if not exists jobs_countries_idx on jobs using gin (countries);
 create index if not exists jobs_recent        on jobs (posted_at desc);
 create index if not exists jobs_company_idx   on jobs (company_id);
+create index if not exists jobs_places_idx    on jobs using gin (places);
 create index if not exists jobs_search_trgm   on jobs using gin (search_text gin_trgm_ops);
 
 -- Filter counts, refreshed by the scanner after each run (cheaper than counting on every click).
@@ -43,6 +45,8 @@ create materialized view if not exists company_counts as
   select company_id, count(*)::int as jobs from jobs group by company_id;
 create materialized view if not exists country_counts as
   select code, count(*)::int as jobs from jobs, unnest(countries) code group by code;
+create materialized view if not exists place_counts as
+  select place, count(*)::int as jobs from jobs, unnest(places) place group by place;
 
 -- Supabase exposes tables through a public REST API; with RLS on and no policies, that API sees nothing.
 -- Our scanner and website connect directly as the database owner, which bypasses RLS.

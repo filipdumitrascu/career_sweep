@@ -13,11 +13,12 @@ from pathlib import Path
 import psycopg
 
 from . import readers
+from .geo import places
 from .normalize import fold, normalize
 
 log = logging.getLogger("scraper")
 
-COLUMNS = ["source_id", "title", "url", "locations", "countries", "skills", "search_text", "seniority", "role_family",
+COLUMNS = ["source_id", "title", "url", "locations", "countries", "places", "skills", "search_text", "seniority", "role_family",
            "work_mode", "office_days", "employment_type", "degree", "years_min"]
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
@@ -56,6 +57,7 @@ def scan(conn, company):
     rows = [normalize(j) for j in new]
     for r in rows:
         r["search_text"] = fold(" ".join([r["title"], *r["skills"], company["name"]]))
+        r["places"] = places(r["locations"], r.get("countries") or [], company["platform"])
 
     gone = list(known - listed.keys())  # no longer on the company's site
 
@@ -95,6 +97,7 @@ def main(slugs: list[str]) -> int:
                 failed.append(company["slug"])
         conn.execute("refresh materialized view company_counts")
         conn.execute("refresh materialized view country_counts")
+        conn.execute("refresh materialized view place_counts")
         conn.commit()
     if failed:
         log.error("failed: %s", ", ".join(failed))

@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 # shortcut: hand list of common countries for free-text locations; add entries when a new company needs them.
 COUNTRY_NAMES = {
@@ -31,3 +32,36 @@ _PATTERN = re.compile(r"\b(" + "|".join(sorted(map(re.escape, COUNTRIES), key=le
 def countries_in(text: str) -> list[str]:
     """ISO-2 codes of every country mentioned in a free-text location, in order, no duplicates."""
     return list(dict.fromkeys(COUNTRIES[m.lower()] for m in _PATTERN.findall(text or "")))
+
+
+CITY_ALIASES = {"bucuresti": "Bucharest", "munchen": "Munich", "bangalore": "Bengaluru", "nyc": "New York",
+                "new york city": "New York", "sf": "San Francisco"}
+NOT_A_CITY = re.compile(r"remote|multiple|anywhere|various|hybrid|virtual|location|^n/?a$", re.I)
+
+
+def city_of(location: str, platform: str) -> str | None:
+    """'Iași, IS, Romania' -> 'Iasi'; None when the location names no city ('Remote', 'Romania')."""
+    if platform == "microsoft":  # "India, Telangana, Hyderabad": country first, city last
+        parts = [p.strip() for p in location.split(",")]
+        name = parts[-1] if len(parts) >= 3 else None
+    else:
+        if " - " in location:  # "USA - Sunnyvale, CA"
+            location = location.split(" - ")[-1]
+        name = location.split(",")[0].strip()
+    if not name or NOT_A_CITY.search(name):
+        return None
+    name = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    if name.lower() in COUNTRY_NAMES:
+        return None
+    return CITY_ALIASES.get(name.lower(), name)
+
+
+def places(locations: list[str], countries: list[str], platform: str) -> list[str]:
+    """'Country:City' pairs for the location filter, e.g. ['RO:Bucharest', 'RO:Iasi']."""
+    out = []
+    for loc in locations:
+        city = city_of(loc, platform)
+        country = (countries_in(loc) or (countries if len(countries) == 1 else []))[:1]
+        if city and country:
+            out.append(f"{country[0]}:{city}")
+    return list(dict.fromkeys(out))

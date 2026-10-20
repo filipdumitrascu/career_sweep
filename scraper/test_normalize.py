@@ -1,6 +1,6 @@
 """Run: python -m scraper.test_normalize"""
 
-from .geo import countries_in
+from .geo import city_of, countries_in, places
 from .normalize import fold, html_to_text, normalize
 
 
@@ -62,6 +62,18 @@ def test_countries():
     assert countries_in("Bucharest, Romania") == ["RO"]
     assert countries_in("Dublin, IE; London, UK") == ["IE", "GB"]
     assert countries_in("Remote") == []
+
+
+def test_places():
+    assert city_of("India, Telangana, Hyderabad", "microsoft") == "Hyderabad"
+    assert city_of("Romania, Multiple Locations", "microsoft") is None
+    assert city_of("USA - Sunnyvale, CA", "workday") == "Sunnyvale"
+    assert city_of("Iași, IS, Romania", "smartrecruiters") == "Iasi"
+    assert city_of("Bucuresti, Romania", "amazon") == "Bucharest"
+    assert city_of("Remote", "greenhouse") is None and city_of("N/A", "greenhouse") is None
+    assert places(["Iasi, Romania", "Berlin, Germany"], ["RO", "DE"], "amazon") == ["RO:Iasi", "DE:Berlin"]
+    assert places(["San Jose"], ["US"], "workday") == ["US:San Jose"]  # one country: use it
+    assert places(["San Jose", "Dublin"], ["US", "IE"], "workday") == ["IE:Dublin"]  # unsure country: skip
 
 
 if __name__ == "__main__":
