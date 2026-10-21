@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FilterPanel, Logo, SearchBar } from "./filters";
 import { PAGE_SIZE, parseFilters, toQuery, type Facets, type Filters, type JobDetail, type JobRow } from "@/lib/filters";
-import { countryName, DEGREES, FAMILIES, formatDate, LEVELS, MODES, TYPES } from "@/lib/labels";
+import { countryName, DEGREES, FAMILIES, formatDate, formatSalary, LEVELS, MODES, TYPES } from "@/lib/labels";
 
 // Fetch JSON for `url`, waiting `delay` ms first. A newer url cancels the older request, so 10 quick filter
 // clicks cost one request. The previous data stays on screen (dimmed) while the new one loads.
@@ -95,6 +95,7 @@ export function Explore() {
                       {r.company} · {r.locations[0] ?? "Location not stated"}
                       {r.locations.length > 1 && ` +${r.locations.length - 1}`}
                     </p>
+                    <p className="text-sm">{formatSalary(r) ?? <span className="text-muted">Salary not listed</span>}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1"><Tags job={r} /></div>
                   </div>
                 </button>
@@ -128,6 +129,8 @@ export function Explore() {
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1"><Tags job={detail} /></div>
                   <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                    <dt className="text-muted">Salary</dt>
+                    <dd>{formatSalary(detail) ? `${formatSalary(detail)}, before tax` : <span className="text-muted">Not listed in the job ad</span>}</dd>
                     <dt className="text-muted">Posted</dt><dd>{formatDate(detail.posted_at)}</dd>
                     <dt className="text-muted">Location</dt>
                     <dd>{detail.locations.join(" · ") || detail.countries.map(countryName).join(", ") || "Not stated"}</dd>

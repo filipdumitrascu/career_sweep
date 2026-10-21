@@ -45,6 +45,13 @@ export const countryName = (code: string) => {
   }
 };
 
+// "€55,000 – €70,000 / year", "€2,800+ / month"; null when the ad states no salary.
+export function formatSalary(j: { salary_min: string | null; salary_max: string | null; salary_currency: string | null; salary_period: string | null }) {
+  if (!j.salary_min || !j.salary_currency) return null;
+  const money = new Intl.NumberFormat("en", { style: "currency", currency: j.salary_currency, maximumFractionDigits: j.salary_period === "hour" ? 2 : 0 });
+  return `${money.format(Number(j.salary_min))}${j.salary_max ? ` – ${money.format(Number(j.salary_max))}` : "+"} / ${j.salary_period}`;
+}
+
 export const formatDate = (d: string | Date) =>
   new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

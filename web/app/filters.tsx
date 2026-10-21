@@ -37,7 +37,7 @@ export function SearchBar({ value, sort, set, loading }: { value: string; sort: 
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search title, skill or company… (e.g. python, embedded, data engineer)"
+        placeholder="Search jobs by title, skill or company (e.g. nurse, lawyer, python)"
         aria-label="Search jobs"
         className="w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
       />
@@ -175,7 +175,7 @@ function LocationPicker({ countries, places, value, onChange }: {
   const heading = (text: string) => <li key={text} className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{text}</li>;
 
   return (
-    <Dropdown placeholder="Continent, country or city…" chips={value.map((t) => ({ key: t, label: label(t) }))} onRemove={pick}>
+    <Dropdown placeholder="City or country, e.g. Bucharest" chips={value.map((t) => ({ key: t, label: label(t) }))} onRemove={pick}>
       {(text) => {
         if (!text) {
           const of = (kind: string, n: number) => all.filter((h) => h.kind === kind).slice(0, n);

@@ -19,7 +19,8 @@ from .normalize import fold, normalize
 log = logging.getLogger("scraper")
 
 COLUMNS = ["source_id", "title", "url", "locations", "countries", "places", "skills", "search_text", "seniority", "role_family",
-           "work_mode", "office_days", "employment_type", "degree", "years_min"]
+           "work_mode", "office_days", "employment_type", "degree", "years_min",
+           "salary_min", "salary_max", "salary_currency", "salary_period"]
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
     f"values (%s, coalesce(%s::timestamptz, now()), {', '.join(['%s'] * len(COLUMNS))}) "

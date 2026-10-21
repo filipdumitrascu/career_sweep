@@ -8,8 +8,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "CareerSweep - every engineering job, one search",
-  description: "Engineering jobs from Google, Microsoft, Amazon and more, updated daily, with links to apply on the official site.",
+  title: "CareerSweep - every job, one search",
+  description: "Jobs from Google, Microsoft, Amazon and more, updated daily, with links to apply on the official site.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

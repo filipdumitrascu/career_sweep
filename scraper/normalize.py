@@ -9,6 +9,8 @@ import html
 import re
 import unicodedata
 
+from .salary import salary
+
 
 def fold(s: str) -> str:
     """Lowercase without accents ("Iași" -> "iasi"); the website folds search words the same way."""
@@ -161,6 +163,9 @@ def normalize(job: dict) -> dict:
     if not etype and seniority == "intern":
         etype = "internship"
 
+    countries = job.get("countries") or []
+    pay_min, pay_max, currency, period = salary(text, countries[0] if countries else None)
+
     # "Bucharest, Bucharest, Romania" -> "Bucharest, Romania"
     locations = [", ".join(dict.fromkeys(p.strip() for p in loc.split(","))) for loc in job.get("locations") or [] if loc]
 
@@ -176,4 +181,8 @@ def normalize(job: dict) -> dict:
         "office_days": days,
         "employment_type": etype,
         "degree": job.get("degree") or _first(DEGREE, text),
+        "salary_min": pay_min,
+        "salary_max": pay_max,
+        "salary_currency": currency,
+        "salary_period": period,
     }

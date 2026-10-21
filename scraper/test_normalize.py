@@ -2,6 +2,7 @@
 
 from .geo import city_of, countries_in, places
 from .normalize import fold, html_to_text, normalize
+from .salary import salary
 
 
 def n(title, description="", **kw):
@@ -74,6 +75,24 @@ def test_places():
     assert places(["Iasi, Romania", "Berlin, Germany"], ["RO", "DE"], "amazon") == ["RO:Iasi", "DE:Berlin"]
     assert places(["San Jose"], ["US"], "workday") == ["US:San Jose"]  # one country: use it
     assert places(["San Jose", "Dublin"], ["US", "IE"], "workday") == ["IE:Dublin"]  # unsure country: skip
+
+
+def test_salary():
+    assert salary("US: $307000 - $427000 (USD) + 30% bonus") == (307000, 427000, "USD", "year")
+    assert salary("The U.S. pay range for this position is $148,100 - $282,100 annually.") == (148100, 282100, "USD", "year")
+    assert salary("base pay ranges from $104,000/year in our lowest geographic market up to $185,000/year") == (104000, 185000, "USD", "year")
+    assert salary("Expected annual base salary for this role is $65,500-71,500 plus bonus") == (65500, 71500, "USD", "year")
+    assert salary("base salary range is $24.00 - $35.00/hr with overtime") == (24, 35, "USD", "hour")
+    assert salary("The minimum salary is EUR 2.800,- gross/month") == (2800, None, "EUR", "month")
+    assert salary("annual base salary range is $120,000 to $155,000 CAD.") == (120000, 155000, "CAD", "year")
+    assert salary("Salariu: 8000 - 12000 RON brut lunar") == (8000, 12000, "RON", "month")
+    assert salary("Salário: R$ 13.900 por mês") == (13900, None, "BRL", "month")
+    assert salary("base salary $90,000 - $110,000", "CA") == (90000, 110000, "CAD", "year")  # "$" in Canada
+    for not_pay in ["Amazon will invest $2.5 billion dollars", "an accident resulting in more than $5,000 in damages",
+                    "a $100B market opportunity", "Pay: $10,000 sign-on bonus available",
+                    "Salary range includes a sign-on bonus of $4,500 for this role"]:
+        assert salary(not_pay) == (None, None, None, None), not_pay
+    assert n("Engineer", "Salary: €55.000 per year", countries=["DE"])["salary_currency"] == "EUR"
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ export function parseFilters(p: Params): Filters {
   const page = Number(one(p.page));
   return {
     q: one(p.q).slice(0, 200),
-    loc: list(p.loc).filter((t) => /^([a-z]+|[A-Z]{2}|[A-Z]{2}:.{1,80})$/.test(t)),
+    loc: list(p.loc).filter((t) => /^([a-z-]+|[A-Z]{2}|[A-Z]{2}:.{1,80})$/.test(t)), // continent keys contain "-"
     company: list(p.company),
     level: list(p.level),
     family: list(p.family),
@@ -76,6 +76,10 @@ export type JobRow = {
   employment_type: string | null;
   company: string;
   domain: string | null;
+  salary_min: string | null; // numeric columns arrive as strings
+  salary_max: string | null;
+  salary_currency: string | null;
+  salary_period: string | null;
 };
 
 export type JobDetail = JobRow & {

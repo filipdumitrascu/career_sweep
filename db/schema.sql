@@ -31,6 +31,10 @@ create table if not exists jobs (
   employment_type text,                -- full-time|part-time|contract|internship
   degree          text,                -- none|bachelor|master|phd (minimum stated)
   years_min       smallint,            -- minimum years of experience stated
+  salary_min      numeric(12, 2),      -- gross pay stated in the ad, in salary_currency
+  salary_max      numeric(12, 2),      -- null when the ad gives one number ("starts at")
+  salary_currency text,                -- ISO code, e.g. EUR, USD, RON
+  salary_period   text,                -- year|month|hour
   unique (company_id, source_id)
 );
 
