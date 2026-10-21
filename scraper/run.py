@@ -38,22 +38,29 @@ def _detail(reader, company, job):
         return None
 
 
-def scan(conn, company):
-    reader = readers.ALL[company["platform"]]
-    company_id = conn.execute(
-        "insert into companies (slug, name, domain, platform) values (%s, %s, %s, %s) "
-        "on conflict (slug) do update set name = excluded.name, domain = excluded.domain, platform = excluded.platform "
-        "returning id",
-        (company["slug"], company["name"], company.get("domain"), company["platform"]),
-    ).fetchone()[0]
-    conn.commit()
+def db():
+    # prepare_threshold=None: works through Supabase's connection pooler
+    return psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=None)
 
+
+def scan(company):
+    # Short connections only around DB work: fetching a company can take 30+ min (Microsoft, one job at a time),
+    # and the pooler drops idle connections ("SSL error: unexpected eof"), which killed the whole run.
+    reader = readers.ALL[company["platform"]]
     listed = {j["source_id"]: j for j in reader.list_jobs(company)}
     if not listed:
         raise RuntimeError("0 jobs listed - reader is probably broken")
 
-    # rows read with older rules (or by an older scanner) are fetched again and rewritten
-    stored = dict(conn.execute("select source_id, rules_version >= %s from jobs where company_id = %s", (RULES_VERSION, company_id)).fetchall())
+    with db() as conn:
+        company_id = conn.execute(
+            "insert into companies (slug, name, domain, platform) values (%s, %s, %s, %s) "
+            "on conflict (slug) do update set name = excluded.name, domain = excluded.domain, platform = excluded.platform "
+            "returning id",
+            (company["slug"], company["name"], company.get("domain"), company["platform"]),
+        ).fetchone()[0]
+        # rows read with older rules (or by an older scanner) are fetched again and rewritten
+        stored = dict(conn.execute("select source_id, rules_version >= %s from jobs where company_id = %s", (RULES_VERSION, company_id)).fetchall())
+
     new = [j for sid, j in listed.items() if not stored.get(sid)]
     if hasattr(reader, "detail") and new:
         with ThreadPoolExecutor(getattr(reader, "DETAIL_WORKERS", 4)) as pool:
@@ -66,7 +73,7 @@ def scan(conn, company):
 
     gone = list(stored.keys() - listed.keys())  # no longer on the company's site
 
-    with conn.transaction():
+    with db() as conn, conn.transaction():
         with conn.cursor() as cur:
             cur.executemany(INSERT, [(company_id, r.get("posted_at"), *(r.get(c) for c in COLUMNS)) for r in rows])
         # A sudden big drop means a partial/broken listing, not mass removal: keep the jobs until a good scan.
@@ -89,20 +96,20 @@ def main(slugs: list[str]) -> int:
         companies = [c for c in companies if c["slug"] in slugs]
 
     failed = []
-    # prepare_threshold=None: works through Supabase's connection pooler
-    with psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=None) as conn:
-        for company in companies:
+    for company in companies:
+        try:
+            scan(company)
+        except Exception:
+            log.exception("%s: scan failed", company["slug"])
+            failed.append(company["slug"])
             try:
-                scan(conn, company)
-            except Exception:
-                log.exception("%s: scan failed", company["slug"])
-                conn.rollback()
-                conn.execute("update companies set last_scan_at = now(), last_scan_ok = false where slug = %s", (company["slug"],))
-                conn.commit()
-                failed.append(company["slug"])
+                with db() as conn:
+                    conn.execute("update companies set last_scan_at = now(), last_scan_ok = false where slug = %s", (company["slug"],))
+            except Exception:  # the DB itself may be the problem; the next company tries again
+                log.exception("%s: could not record the failure", company["slug"])
+    with db() as conn:
         conn.execute("refresh materialized view country_counts")
         conn.execute("refresh materialized view place_counts")
-        conn.commit()
     if failed:
         log.error("failed: %s", ", ".join(failed))
     return 1 if failed else 0
