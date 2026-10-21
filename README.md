@@ -1,63 +1,105 @@
 # CareerSweep
 
-Every engineering job from the companies we track, in one searchable page, refreshed daily.
-Each listing links to the official job page to apply.
+**Every job in one place.** CareerSweep reads the careers sites of large companies every day and puts all their
+open jobs into one fast, searchable page. Each job links to the official job page, where people apply.
+
+Live: https://careersweep.vercel.app (end of phase 1, October 2026: 24 companies, ~49,000 jobs worldwide).
+
+## What users can do
+
+- **Search** by title, skill or company (matches any word anywhere, e.g. "software" finds "Senior Software Engineer").
+- **Filter** by location (type a city or country), company, experience level, role, work mode (on-site / hybrid /
+  remote), employment (full-time / part-time / fixed-term), degree and posting date. Sort newest or oldest first.
+- See each job's **level, work mode, skills, degree, years asked and salary** (when the ad states it, gross, in
+  the ad's currency), then **Apply** on the company's site.
+- Share any search: all filters live in the page address.
+
+## Companies
+
+Adobe, Amazon, Analog Devices, Bosch, Cisco, Continental, CrowdStrike, Deutsche Bank, eMAG, Endava, Ericsson,
+Google, HP, Infineon, Intel, LSEG, Microchip, Microsoft, NXP, Salesforce, Stripe, Ubisoft, UiPath, Vodafone.
+
+## How it works
 
 ```
-scraper/   Python. Daily scan: reads each company's careers site -> Postgres
-  companies.toml     the list of companies (adding one = one block)
-  readers/           one file per hiring platform (workday, greenhouse, smartrecruiters, ashby, eightfold, amazon, google)
-  normalize.py       rules that read level / work mode / office days / degree / years from the job text
-web/       Next.js website: a static Explore page that loads jobs from /api/jobs
-           (API answers are cached by Vercel's CDN for an hour; data changes once a day)
-db/schema.sql        database tables
-.github/workflows/scrape.yml   runs the scan every day at 07:00 Romania time
+GitHub Actions, every day 07:00 Romania time
+  └─ scraper/run.py, for each company in scraper/companies.toml:
+       1. list its open jobs through its hiring platform's reader (scraper/readers/)
+       2. fetch details only for jobs that are new, or were read with older rules
+       3. read level, role, work mode, office days, degree, years, skills, salary, city from the text
+          (scraper/normalize.py, salary.py, geo.py); the description itself is not stored
+       4. save (insert or rewrite), delete jobs no longer listed, refresh location lists
+            │
+            ▼
+Supabase Postgres (free plan, ~570 bytes per job)
+            ▲
+            │  /api/jobs, /api/jobs/[id], /api/facets  (answers cached by Vercel's CDN for 1 hour)
+Vercel (free Hobby plan): static Explore page; the browser fetches jobs as you filter
 ```
+
+| Folder | What's inside |
+|---|---|
+| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday, Greenhouse, SmartRecruiters, Ashby, Eightfold (Microsoft, Ericsson, Infineon, Vodafone), Amazon, Google |
+| `web/` | Next.js 16 website: `app/explore.tsx` (page), `app/filters.tsx` (filters), `app/api/` (data endpoints), `lib/` (SQL, filter logic, labels) |
+| `db/` | `schema.sql` for a fresh database; `migrations/` for changes to the live one |
+| `.github/workflows/scrape.yml` | The daily scan |
+
+**Why it's fast:** the page is static, so it loads instantly. Each filter change is one small API request;
+quick clicks are merged into one. Repeated searches come from Vercel's CDN without touching the database.
+Search uses a trigram index, locations use GIN indexes, and the filter lists are precomputed after each scan.
 
 ## Secrets
 
-The only secret today is `DATABASE_URL` (it contains the database password).
-It lives in `web/.env.local` on your machine, in GitHub repository secrets, and in your host's settings,
-never in git. `.gitignore` blocks `.env*` files; `.env.example` shows the names only.
+The only secret is `DATABASE_URL` (it contains the database password). It lives in GitHub Actions secrets,
+Vercel's environment variables, and optionally a root `.env` on your machine. It is never in git:
+`.gitignore` blocks `.env*`, and `.env.example` shows only the name.
 
-## One-time setup
+## Setup from zero
 
-1. **Database**: create a free project at supabase.com. In the SQL editor, run `db/schema.sql`.
-   Copy the connection string: Connect -> **Transaction pooler** (port 6543).
-2. **Website locally**: put `DATABASE_URL=...` in `web/.env.local`, then
-   `cd web && npm install && npm run dev` -> http://localhost:3000
-3. **Daily scan**: on GitHub, repo Settings -> Secrets and variables -> Actions -> New secret
-   `DATABASE_URL`. Then Actions -> "Daily job scan" -> Run workflow, for the first fill.
-   If a company breaks, the run fails and GitHub emails you.
+1. **Supabase:** create a free project (EU region). In the SQL editor, run `db/schema.sql`. Copy the connection
+   string from **Connect → Transaction pooler** (port 6543); use a password with only letters and digits.
+2. **GitHub:** add the repository secret `DATABASE_URL`, then **Actions → Daily job scan → Run workflow**.
+   The first fill takes 1–3 hours; failures are emailed to you.
+3. **Vercel:** import the repo, Root Directory `web`, environment variable `DATABASE_URL` (Production and
+   Preview), Function Region next to the database (e.g. Dublin `dub1`).
 
-## Run the scan yourself
+## Local development
 
 ```bash
+docker run -d --name careersweep-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=careersweep -p 54329:5432 postgres:17-alpine
+docker exec -i careersweep-db psql -U postgres -d careersweep < db/schema.sql
+export DATABASE_URL=postgresql://postgres:postgres@localhost:54329/careersweep
+
 python3 -m venv .venv && .venv/bin/pip install -r scraper/requirements.txt
-export DATABASE_URL=...                      # or a local Postgres
-.venv/bin/python -m scraper.test_normalize  # rule tests
-.venv/bin/python -m scraper.run             # all companies
-.venv/bin/python -m scraper.run adobe nxp   # just some
+.venv/bin/python -m scraper.test_normalize    # rule tests
+.venv/bin/python -m scraper.run adobe uipath  # scan some companies (no names = all)
+
+cd web && npm install
+echo "DATABASE_URL=$DATABASE_URL" > .env.local
+npm run dev                                   # http://localhost:3000
 ```
 
-Local Postgres instead of Supabase:
-`docker run -d --name careersweep-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=careersweep -p 54329:5432 postgres:17-alpine`
-then `DATABASE_URL=postgresql://postgres:postgres@localhost:54329/careersweep`.
+Workflow for a change: branch → change → test locally → push the branch (Vercel gives a preview link) → merge to `main`.
 
-## Changing the database
+## Changing things safely
 
-New setups run `db/schema.sql`. Changes to an existing database are files in `db/migrations/`:
-run the new file in the Supabase SQL editor **first**, then push the code that needs it.
+- **Database change:** add `db/migrations/NNN_name.sql`, run it in Supabase **first**, then push the code.
+- **Extraction rule change** (level, salary, city…): bump `RULES_VERSION` in `scraper/normalize.py`. The next scan
+  rewrites every job with the new rules, with no downtime.
+- **New company on a known platform:** add a block to `scraper/companies.toml` (careers URL contains
+  `myworkdayjobs.com`, `greenhouse.io`, `smartrecruiters.com`, `ashbyhq.com`, or an Eightfold `/careers/job/` site).
+  Otherwise it needs a new reader in `scraper/readers/`.
+- **Starting a scan by hand:** use **Run workflow**. "Re-run jobs" repeats an old commit.
 
-## Adding a company
+## Data rules
 
-If it uses a platform we already read (careers URL contains `myworkdayjobs.com`, `greenhouse.io`,
-`smartrecruiters.com`, `ashbyhq.com`, or an Eightfold `/careers/job/` site), add a block to `scraper/companies.toml` and run `python -m scraper.run <slug>`.
-Otherwise it needs a new file in `scraper/readers/`.
+- Jobs that disappear from a company's site are deleted. If a company's list suddenly shrinks by more than half,
+  nothing is deleted that day (more likely a broken scan).
+- Unknown values stay unknown (no guessing); filters keep jobs that don't state a degree.
+- Salary is shown only when the ad states it, gross, in the ad's currency.
 
-## Data notes
+## What's next
 
-- Each scan adds new jobs and deletes jobs that are no longer on the company's site. If a listing suddenly
-  shrinks by more than half, nothing is deleted (more likely a broken scan than mass removal).
-- Descriptions are read during the scan (to extract level, skills, degree...) but not stored: the "Apply"
-  link opens the official page. This keeps each job ~1 KB, so the free 500 MB database holds a lot.
+More readers (Avature, SuccessFactors, Oracle Cloud, iCIMS, Phenom; Workday above 2,000 jobs), a custom domain,
+then phase 2: accounts (free / Pro / admin), profile, saved jobs and searches, Stripe, daily email digest,
+and a move to Cloudflare hosting when payments start. Full history of decisions: `docs/HISTORY.md`.
