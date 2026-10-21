@@ -78,6 +78,7 @@ def test_places():
     assert city_of("Iași, IS, Romania") == "Iasi"
     assert city_of("Bucuresti, Romania") == "Bucharest" and city_of("Cluj - 21 Decembrie 1989 Boulevard") == "Cluj-Napoca"
     assert city_of("Headquarters eMAG Group") is None
+    assert city_of("HYDERABAD, TELANGANA, India") == "Hyderabad" and city_of("BUCUREȘTI, ROMANIA") == "Bucharest"
     assert city_of("Remote") is None and city_of("N/A") is None and city_of("RO") is None
     assert places(["Iasi, Romania", "Berlin, Germany"], ["RO", "DE"]) == ["RO:Iasi", "DE:Berlin"]
     assert places(["Hyderabad, TS, IN", "Bucharest, B, RO"], ["IN", "RO"]) == ["IN:Hyderabad", "RO:Bucharest"]  # Eightfold

@@ -56,6 +56,8 @@ def city_of(location: str) -> str | None:
     if not name or NOT_A_CITY.search(name) or re.search(r"\d", name):
         return None
     name = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    if name.isupper():  # "HYDERABAD", "BUCURESTI"
+        name = name.title()
     return CITY_ALIASES.get(name.lower(), name)
 
 

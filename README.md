@@ -3,7 +3,7 @@
 **Every job in one place.** CareerSweep reads the careers sites of large companies every day and puts all their
 open jobs into one fast, searchable page. Each job links to the official job page, where people apply.
 
-Live: https://careersweep.vercel.app (end of phase 1, October 2026: 24 companies, ~49,000 jobs worldwide).
+Live: https://careersweep.vercel.app (end of phase 1, October 2026: 42 companies, ~63,000 jobs worldwide).
 
 ## What users can do
 
@@ -16,8 +16,10 @@ Live: https://careersweep.vercel.app (end of phase 1, October 2026: 24 companies
 
 ## Companies
 
-Adobe, Amazon, Analog Devices, Bosch, Cisco, Continental, CrowdStrike, Deutsche Bank, eMAG, Endava, Ericsson,
-Google, HP, Infineon, Intel, LSEG, Microchip, Microsoft, NXP, Salesforce, Stripe, Ubisoft, UiPath, Vodafone.
+Accenture (Romania), Adobe, Amazon, Analog Devices, BCR, Bitdefender, Bolt, BorgWarner, Bosch, Cisco, Continental,
+CrowdStrike, Deutsche Bank, eMAG, Electronic Arts, Endava, Ericsson, Globant, Google, HP, IBM, Infineon, ING, Intel,
+Lenovo, LSEG, Microchip, Microsoft, Nagarro, Nokia, NXP, Oracle, Orange, Renault Group, Salesforce, Stripe,
+Synopsys, Thales, Ubisoft, UiPath, Veridion, Vodafone.
 
 ## How it works
 
@@ -39,7 +41,7 @@ Vercel (free Hobby plan): static Explore page; the browser fetches jobs as you f
 
 | Folder | What's inside |
 |---|---|
-| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday, Greenhouse, SmartRecruiters, Ashby, Eightfold (Microsoft, Ericsson, Infineon, Vodafone), Amazon, Google |
+| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday, Greenhouse, SmartRecruiters, Ashby, Eightfold (Microsoft, Ericsson, Infineon, Vodafone), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), plus company-specific ones (Amazon, Google, IBM, Accenture, Globant, Bolt) and `htmlpage` for small sites with plain job links (Veridion) |
 | `web/` | Next.js 16 website: `app/explore.tsx` (page), `app/filters.tsx` (filters), `app/api/` (data endpoints), `lib/` (SQL, filter logic, labels) |
 | `db/` | `schema.sql` for a fresh database; `migrations/` for changes to the live one |
 | `.github/workflows/scrape.yml` | The daily scan |
@@ -86,9 +88,13 @@ Workflow for a change: branch → change → test locally → push the branch (V
 - **Database change:** add `db/migrations/NNN_name.sql`, run it in Supabase **first**, then push the code.
 - **Extraction rule change** (level, salary, city…): bump `RULES_VERSION` in `scraper/normalize.py`. The next scan
   rewrites every job with the new rules, with no downtime.
-- **New company on a known platform:** add a block to `scraper/companies.toml` (careers URL contains
-  `myworkdayjobs.com`, `greenhouse.io`, `smartrecruiters.com`, `ashbyhq.com`, or an Eightfold `/careers/job/` site).
-  Otherwise it needs a new reader in `scraper/readers/`.
+- **New company on a known platform:** add a block to `scraper/companies.toml`. Signs of a known platform:
+  `myworkdayjobs.com`, `greenhouse.io`, `smartrecruiters.com`, `ashbyhq.com`, an Eightfold `/careers/job/` site,
+  `oraclecloud.com` (Oracle Cloud), a `/widgets` endpoint (Phenom), `/en_US/careers/SearchJobs` (Avature),
+  `/search-jobs/` (Radancy), `/go/.../` or `/search/?q=` with a jobs table (SuccessFactors). A small site with plain
+  job links can use `htmlpage`. Otherwise it needs a new reader in `scraper/readers/`.
+- **Finding where a site loads its jobs:** open its careers page with the browser's developer tools → Network tab
+  and look for a request that returns the job list (that's how the readers above were found).
 - **Starting a scan by hand:** use **Run workflow**. "Re-run jobs" repeats an old commit.
 
 ## Data rules
@@ -100,6 +106,6 @@ Workflow for a change: branch → change → test locally → push the branch (V
 
 ## What's next
 
-More readers (Avature, SuccessFactors, Oracle Cloud, iCIMS, Phenom; Workday above 2,000 jobs), a custom domain,
+Remaining companies (see `docs/HISTORY.md` §12 for why each is pending), a custom domain,
 then phase 2: accounts (free / Pro / admin), profile, saved jobs and searches, Stripe, daily email digest,
 and a move to Cloudflare hosting when payments start. Full history of decisions: `docs/HISTORY.md`.

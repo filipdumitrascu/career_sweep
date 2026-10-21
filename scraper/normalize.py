@@ -40,7 +40,7 @@ def _first(rules: list[tuple[str, str]], text: str) -> str | None:
 
 # Matched against the title. Order matters: first match wins.
 SENIORITY = [
-    ("intern", r"\b(intern|interns|internship|trainee|working student|werkstudent|praktikum|stagiar|apprentice)\b"),  # \b: not "International"
+    ("intern", r"\b(intern|interns|internship|trainee|working student|werkstudent|praktikum|stagiar|stagiaire|apprentice)\b|^stage\b"),  # \b: not "International"
     ("director", r"\b(director|vice president|vp|head of|chief|cto|cio|ciso)\b"),
     ("staff", r"\b(staff|principal|distinguished|fellow)\b"),
     ("lead", r"\blead\b|(?<!product )(?<!program )(?<!project )(?<!account )(?<!marketing )(?<!sales )\bmanager\b"),

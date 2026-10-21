@@ -189,3 +189,140 @@ name = "UiPath"
 domain = "uipath.com"
 platform = "ashby"
 board = "uipath"
+
+[[company]]
+slug = "borgwarner"
+name = "BorgWarner"
+domain = "borgwarner.com"
+platform = "workday"
+host = "borgwarner.wd5.myworkdayjobs.com"
+tenant = "borgwarner"
+site = "BorgWarner_Careers"
+
+[[company]]
+slug = "renault"
+name = "Renault Group"
+domain = "renaultgroup.com"
+platform = "workday"
+host = "alliancewd.wd3.myworkdayjobs.com"
+tenant = "alliancewd"
+site = "renault-group-careers"
+
+[[company]]
+slug = "oracle"
+name = "Oracle"
+domain = "oracle.com"
+platform = "oraclecloud"
+host = "eeho.fa.us2.oraclecloud.com"
+site = "CX_45001"
+
+[[company]]
+slug = "nokia"
+name = "Nokia"
+domain = "nokia.com"
+platform = "oraclecloud"
+host = "fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com"
+site = "CX_1"
+
+[[company]]
+slug = "thales"
+name = "Thales"
+domain = "thalesgroup.com"
+platform = "phenom"
+host = "careers.thalesgroup.com"
+lang = "en_global"
+path = "global/en"
+
+[[company]]
+slug = "orange"
+name = "Orange"
+domain = "orange.com"
+platform = "phenom"
+host = "orange.jobs"
+lang = "en_gb"
+path = "gb/en"
+
+[[company]]
+slug = "lenovo"
+name = "Lenovo"
+domain = "lenovo.com"
+platform = "avature"
+base = "https://jobs.lenovo.com/en_US/careers"
+
+[[company]]
+slug = "electronic-arts"
+name = "Electronic Arts"
+domain = "ea.com"
+platform = "avature"
+base = "https://jobs.ea.com/en_US/careers"
+
+[[company]]
+slug = "synopsys"
+name = "Synopsys"
+domain = "synopsys.com"
+platform = "radancy"
+base = "https://careers.synopsys.com"
+
+[[company]]
+slug = "ing"
+name = "ING"
+domain = "ing.com"
+platform = "radancy"
+base = "https://careers.ing.com/en"
+
+[[company]]
+slug = "ibm"
+name = "IBM"
+domain = "ibm.com"
+platform = "ibm"
+
+[[company]]
+slug = "accenture"
+name = "Accenture"
+domain = "accenture.com"
+platform = "accenture"
+country_site = "ro-en"
+
+[[company]]
+slug = "globant"
+name = "Globant"
+domain = "globant.com"
+platform = "globant"
+
+[[company]]
+slug = "nagarro"
+name = "Nagarro"
+domain = "nagarro.com"
+platform = "smartrecruiters"
+board = "Nagarro1"
+
+[[company]]
+slug = "bolt"
+name = "Bolt"
+domain = "bolt.eu"
+platform = "bolt"
+
+[[company]]
+slug = "bcr"
+name = "BCR"
+domain = "bcr.ro"
+platform = "successfactors"
+base = "https://erstegroup-careers.com/bcr"
+location_class = "jobShifttype"
+country = "RO"
+
+[[company]]
+slug = "veridion"
+name = "Veridion"
+domain = "veridion.com"
+platform = "htmlpage"
+list_url = "https://veridion.com/company/careers"
+link = "/company/careers/[a-z0-9-]+"
+location = "Bucharest, Romania"
+
+[[company]]
+slug = "bitdefender"
+name = "Bitdefender"
+domain = "bitdefender.com"
+platform = "greenhouse"
+board = "scbitdefendersrl"
