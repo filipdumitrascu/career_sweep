@@ -2,6 +2,6 @@
 descriptions, detail(company, job) - called only for jobs we have not stored yet.
 A reader can set DETAIL_WORKERS (default 4) if the site blocks parallel requests."""
 
-from . import amazon, google, greenhouse, microsoft, smartrecruiters, workday
+from . import amazon, ashby, eightfold, google, greenhouse, smartrecruiters, workday
 
-ALL = {m.__name__.rsplit(".", 1)[-1]: m for m in (amazon, google, greenhouse, microsoft, smartrecruiters, workday)}
+ALL = {m.__name__.rsplit(".", 1)[-1]: m for m in (amazon, ashby, eightfold, google, greenhouse, smartrecruiters, workday)}

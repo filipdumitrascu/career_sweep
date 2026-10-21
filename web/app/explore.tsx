@@ -67,7 +67,7 @@ export function Explore() {
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Link prefetch={false} href="/" className="shrink-0 text-lg font-bold tracking-tight">
+          <Link prefetch={false} href="/" className="shrink-0 text-2xl font-bold tracking-tight">
             Career<span className="text-accent">Sweep</span>
           </Link>
           <SearchBar value={filters.q} sort={filters.sort} set={set} loading={results.loading} />
@@ -95,7 +95,7 @@ export function Explore() {
                       {r.company} · {r.locations[0] ?? "Location not stated"}
                       {r.locations.length > 1 && ` +${r.locations.length - 1}`}
                     </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1"><Tags job={r} /></div>
+                    <div className="mt-1.5 flex flex-wrap gap-1 empty:hidden"><Tags job={r} /></div>
                     <p className="mt-1.5 text-sm">{formatSalary(r) ?? <span className="text-muted">Salary not listed</span>}</p>
                   </div>
                 </button>

@@ -34,34 +34,38 @@ def countries_in(text: str) -> list[str]:
     return list(dict.fromkeys(COUNTRIES[m.lower()] for m in _PATTERN.findall(text or "")))
 
 
-CITY_ALIASES = {"bucuresti": "Bucharest", "munchen": "Munich", "bangalore": "Bengaluru", "nyc": "New York",
+CITY_ALIASES = {"bucuresti": "Bucharest", "cluj": "Cluj-Napoca", "munchen": "Munich", "bangalore": "Bengaluru", "nyc": "New York",
                 "new york city": "New York", "sf": "San Francisco"}
-NOT_A_CITY = re.compile(r"remote|multiple|anywhere|various|hybrid|virtual|location|^n/?a$", re.I)
+# Regions that some sites put before the city ("US, Oregon, Hillsboro"): never a city themselves.
+REGIONS = {r.lower() for r in """Alabama Alaska Arizona Arkansas California Colorado Connecticut Delaware Florida Georgia Hawaii Idaho
+Illinois Indiana Iowa Kansas Kentucky Louisiana Maine Maryland Massachusetts Michigan Minnesota Mississippi Missouri Montana
+Nebraska Nevada Ohio Oklahoma Oregon Pennsylvania Tennessee Texas Utah Vermont Virginia Washington Wisconsin Wyoming""".split()} | {
+    "new hampshire", "new jersey", "new mexico", "north carolina", "north dakota", "rhode island", "south carolina",
+    "south dakota", "west virginia", "karnataka", "telangana", "maharashtra", "tamil nadu", "uttar pradesh", "haryana",
+    "ontario", "quebec", "british columbia", "alberta", "bavaria", "bayern", "england", "scotland", "wales"}
+NOT_A_CITY = re.compile(r"remote|multiple|anywhere|various|hybrid|virtual|location|headquarters|^n/?a$", re.I)
 
 
-def city_of(location: str, platform: str) -> str | None:
-    """'Iași, IS, Romania' -> 'Iasi'; None when the location names no city ('Remote', 'Romania')."""
-    if platform == "microsoft":  # "India, Telangana, Hyderabad": country first, city last
-        parts = [p.strip() for p in location.split(",")]
-        name = parts[-1] if len(parts) >= 3 else None
-    else:
-        if " - " in location:  # "USA - Sunnyvale, CA"
-            location = location.split(" - ")[-1]
-        name = location.split(",")[0].strip()
-    if not name or NOT_A_CITY.search(name):
+def city_of(location: str) -> str | None:
+    """'Iași, IS, Romania' -> 'Iasi'; None when the location names no city ('Remote', 'Romania', 'RO')."""
+    # The city is the first part that isn't a country or a code: "USA - Sunnyvale, CA", "Bucharest - Iuliu Maniu
+    # Boulevard", "United Kingdom, Edinburgh, SC". Digits mean a building or street, not a city.
+    parts = [p.strip() for chunk in location.split(" - ") for p in chunk.split(",")]
+    name = next((p for p in parts if p and p.lower() not in COUNTRY_NAMES and p.lower() not in REGIONS
+                 and not re.fullmatch(r"[A-Z]{2}", p)), None)
+    if not name or NOT_A_CITY.search(name) or re.search(r"\d", name):
         return None
     name = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
-    if name.lower() in COUNTRY_NAMES:
-        return None
     return CITY_ALIASES.get(name.lower(), name)
 
 
-def places(locations: list[str], countries: list[str], platform: str) -> list[str]:
+def places(locations: list[str], countries: list[str]) -> list[str]:
     """'Country:City' pairs for the location filter, e.g. ['RO:Bucharest', 'RO:Iasi']."""
     out = []
     for loc in locations:
-        city = city_of(loc, platform)
-        country = (countries_in(loc) or (countries if len(countries) == 1 else []))[:1]
+        city = city_of(loc)
+        code = loc.rsplit(",", 1)[-1].strip()  # "Hyderabad, TS, IN" ends with the country code
+        country = [code] if code in countries else (countries_in(loc) or (countries if len(countries) == 1 else []))[:1]
         if city and country:
             out.append(f"{country[0]}:{city}")
     return list(dict.fromkeys(out))

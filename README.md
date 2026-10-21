@@ -6,7 +6,7 @@ Each listing links to the official job page to apply.
 ```
 scraper/   Python. Daily scan: reads each company's careers site -> Postgres
   companies.toml     the list of companies (adding one = one block)
-  readers/           one file per hiring platform (workday, greenhouse, smartrecruiters, amazon, google, microsoft)
+  readers/           one file per hiring platform (workday, greenhouse, smartrecruiters, ashby, eightfold, amazon, google)
   normalize.py       rules that read level / work mode / office days / degree / years from the job text
 web/       Next.js website: a static Explore page that loads jobs from /api/jobs
            (API answers are cached by Vercel's CDN for an hour; data changes once a day)
@@ -52,7 +52,7 @@ run the new file in the Supabase SQL editor **first**, then push the code that n
 ## Adding a company
 
 If it uses a platform we already read (careers URL contains `myworkdayjobs.com`, `greenhouse.io`,
-`smartrecruiters.com`), add a block to `scraper/companies.toml` and run `python -m scraper.run <slug>`.
+`smartrecruiters.com`, `ashbyhq.com`, or an Eightfold `/careers/job/` site), add a block to `scraper/companies.toml` and run `python -m scraper.run <slug>`.
 Otherwise it needs a new file in `scraper/readers/`.
 
 ## Data notes

@@ -4,15 +4,6 @@ export const PAGE_SIZE = 30;
 
 export type Params = Record<string, string | string[] | undefined>;
 
-// "My experience": industry-usual ranges. Jobs that don't state years are matched by their level instead.
-export const EXPERIENCE: Record<string, { label: string; min: number; max: number; levels: string[] }> = {
-  "0-1": { label: "0–1 years", min: 0, max: 1, levels: ["intern", "entry"] },
-  "1-3": { label: "1–3 years", min: 1, max: 3, levels: ["entry"] },
-  "3-5": { label: "3–5 years", min: 3, max: 5, levels: ["mid"] },
-  "5-8": { label: "5–8 years", min: 5, max: 8, levels: ["senior"] },
-  "8+": { label: "8+ years", min: 8, max: 99, levels: ["staff", "lead", "director"] },
-};
-
 export type Filters = {
   q: string;
   loc: string[]; // "RO" (country) or "RO:Bucharest" (city)
@@ -21,7 +12,6 @@ export type Filters = {
   family: string[];
   mode: string[];
   type: string[];
-  exp: string; // a key of EXPERIENCE
   degree: string; // the user's degree: show jobs requiring at most this
   posted: string; // posted within N days
   sort: "new" | "old";
@@ -41,7 +31,6 @@ export function parseFilters(p: Params): Filters {
     family: list(p.family),
     mode: list(p.mode),
     type: list(p.type),
-    exp: one(p.exp) in EXPERIENCE ? one(p.exp) : "",
     degree: one(p.degree),
     posted: one(p.posted),
     sort: one(p.sort) === "old" ? "old" : "new",

@@ -8,7 +8,7 @@ SENIORITY = {"internship": "intern", "entry_level": "entry", "director": "direct
 
 def _employment(label: str) -> str | None:
     label = label.lower()
-    for key, value in [("part", "part-time"), ("intern", "internship"), ("contract", "contract"),
+    for key, value in [("part", "part-time"), ("contract", "contract"),  # internship is a level, not a type
                        ("temporary", "contract"), ("full", "full-time"), ("permanent", "full-time")]:
         if key in label:
             return value

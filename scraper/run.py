@@ -14,13 +14,13 @@ import psycopg
 
 from . import readers
 from .geo import places
-from .normalize import fold, normalize
+from .normalize import RULES_VERSION, fold, normalize
 
 log = logging.getLogger("scraper")
 
 COLUMNS = ["source_id", "title", "url", "locations", "countries", "places", "skills", "search_text", "seniority", "role_family",
            "work_mode", "office_days", "employment_type", "degree", "years_min",
-           "salary_min", "salary_max", "salary_currency", "salary_period"]
+           "salary_min", "salary_max", "salary_currency", "salary_period", "rules_version"]
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
     f"values (%s, coalesce(%s::timestamptz, now()), {', '.join(['%s'] * len(COLUMNS))}) "
@@ -52,8 +52,8 @@ def scan(conn, company):
     if not listed:
         raise RuntimeError("0 jobs listed - reader is probably broken")
 
-    # search_text is never empty for a complete row, so an empty one marks a job to fetch again and repair
-    stored = dict(conn.execute("select source_id, search_text <> '' from jobs where company_id = %s", (company_id,)).fetchall())
+    # rows read with older rules (or by an older scanner) are fetched again and rewritten
+    stored = dict(conn.execute("select source_id, rules_version >= %s from jobs where company_id = %s", (RULES_VERSION, company_id)).fetchall())
     new = [j for sid, j in listed.items() if not stored.get(sid)]
     if hasattr(reader, "detail") and new:
         with ThreadPoolExecutor(getattr(reader, "DETAIL_WORKERS", 4)) as pool:
@@ -61,7 +61,8 @@ def scan(conn, company):
     rows = [normalize(j) for j in new]
     for r in rows:
         r["search_text"] = fold(" ".join([r["title"], *r["skills"], company["name"]]))
-        r["places"] = places(r["locations"], r.get("countries") or [], company["platform"])
+        r["places"] = places(r["locations"], r.get("countries") or [])
+        r["rules_version"] = RULES_VERSION
 
     gone = list(stored.keys() - listed.keys())  # no longer on the company's site
 

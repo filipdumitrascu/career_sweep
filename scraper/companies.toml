@@ -11,12 +11,13 @@ platform = "google"
 slug = "microsoft"
 name = "Microsoft"
 domain = "microsoft.com"
-platform = "microsoft"
+platform = "eightfold"
+host = "apply.careers.microsoft.com"
 
 [[company]]
 slug = "amazon"
 name = "Amazon"
-domain = "amazon.com"
+domain = "amazon.jobs"  # careers logo (the "a" with the arrow)
 platform = "amazon"
 
 [[company]]
@@ -54,6 +55,14 @@ platform = "greenhouse"
 board = "stripe"
 
 [[company]]
+slug = "emag"
+name = "eMAG"
+domain = "emag.ro"
+platform = "greenhouse"
+board = "emag"
+country = "RO"
+
+[[company]]
 slug = "endava"
 name = "Endava"
 domain = "endava.com"
@@ -80,3 +89,103 @@ name = "Ubisoft"
 domain = "ubisoft.com"
 platform = "smartrecruiters"
 board = "Ubisoft2"
+
+[[company]]
+slug = "hp"
+name = "HP"
+domain = "hp.com"
+platform = "workday"
+host = "hp.wd5.myworkdayjobs.com"
+tenant = "hp"
+site = "ExternalCareerSite"
+
+[[company]]
+slug = "cisco"
+name = "Cisco"
+domain = "cisco.com"
+platform = "workday"
+host = "cisco.wd5.myworkdayjobs.com"
+tenant = "cisco"
+site = "Cisco_Careers"
+
+[[company]]
+slug = "intel"
+name = "Intel"
+domain = "intel.com"
+platform = "workday"
+host = "intel.wd1.myworkdayjobs.com"
+tenant = "intel"
+site = "External"
+
+[[company]]
+slug = "analog-devices"
+name = "Analog Devices"
+domain = "analog.com"
+platform = "workday"
+host = "analogdevices.wd1.myworkdayjobs.com"
+tenant = "analogdevices"
+site = "External"
+
+[[company]]
+slug = "salesforce"
+name = "Salesforce"
+domain = "salesforce.com"
+platform = "workday"
+host = "salesforce.wd12.myworkdayjobs.com"
+tenant = "salesforce"
+site = "External_Career_Site"
+
+[[company]]
+slug = "lseg"
+name = "LSEG"
+domain = "lseg.com"
+platform = "workday"
+host = "lseg.wd3.myworkdayjobs.com"
+tenant = "lseg"
+site = "Careers"
+
+[[company]]
+slug = "microchip"
+name = "Microchip"
+domain = "microchip.com"
+platform = "workday"
+host = "microchiphr.wd5.myworkdayjobs.com"
+tenant = "microchiphr"
+site = "External"
+
+[[company]]
+slug = "deutsche-bank"
+name = "Deutsche Bank"
+domain = "db.com"
+platform = "workday"
+host = "db.wd3.myworkdayjobs.com"
+tenant = "db"
+site = "DBWebsite"
+
+[[company]]
+slug = "ericsson"
+name = "Ericsson"
+domain = "ericsson.com"
+platform = "eightfold"
+host = "jobs.ericsson.com"
+
+[[company]]
+slug = "infineon"
+name = "Infineon"
+domain = "infineon.com"
+platform = "eightfold"
+host = "jobs.infineon.com"
+
+[[company]]
+slug = "vodafone"
+name = "Vodafone"
+domain = "vodafone.com"
+platform = "eightfold"
+host = "jobs.vodafone.com"
+
+[[company]]
+slug = "uipath"
+name = "UiPath"
+domain = "uipath.com"
+platform = "ashby"
+board = "uipath"

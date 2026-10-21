@@ -11,6 +11,9 @@ import unicodedata
 
 from .salary import salary
 
+# Bump when any extraction rule changes: the next scan re-reads every stored job with the new rules.
+RULES_VERSION = 1
+
 
 def fold(s: str) -> str:
     """Lowercase without accents ("Iași" -> "iasi"); the website folds search words the same way."""
@@ -37,7 +40,7 @@ def _first(rules: list[tuple[str, str]], text: str) -> str | None:
 
 # Matched against the title. Order matters: first match wins.
 SENIORITY = [
-    ("intern", r"\b(intern|internship|trainee|working student|werkstudent|praktikum|stagiar|apprentice)"),
+    ("intern", r"\b(intern|interns|internship|trainee|working student|werkstudent|praktikum|stagiar|apprentice)\b"),  # \b: not "International"
     ("director", r"\b(director|vice president|vp|head of|chief|cto|cio|ciso)\b"),
     ("staff", r"\b(staff|principal|distinguished|fellow)\b"),
     ("lead", r"\blead\b|(?<!product )(?<!program )(?<!project )(?<!account )(?<!marketing )(?<!sales )\bmanager\b"),
@@ -82,7 +85,6 @@ MODE_TEXT = [
 
 TYPE_TITLE = [
     ("part-time", r"part[- ]time"),
-    ("internship", r"\b(intern|internship|working student|werkstudent|trainee)\b"),
     ("contract", r"\b(contract|contractor|fixed[- ]term|temporary)\b"),
     ("full-time", r"full[- ]time"),
 ]
@@ -97,6 +99,7 @@ def years_min(text: str) -> int | None:
         int(m.group(1))
         for m in YEARS.finditer(text)
         if int(m.group(1)) <= 20 and _has(r"experience|\bexp\b|working|industry", text[m.end(): m.end() + 60])
+        and not _has(r"^\s*(of age|old|or older)", text[m.end(): m.end() + 15])  # "18 years of age" is not experience
     ]
     return min(found) if found else None
 
@@ -160,8 +163,6 @@ def normalize(job: dict) -> dict:
         mode = job.get("work_mode") or _first(MODE_TITLE, where) or _first(MODE_TEXT, head)
 
     etype = job.get("employment_type") or _first(TYPE_TITLE, title) or _first(TYPE_TEXT, head)
-    if not etype and seniority == "intern":
-        etype = "internship"
 
     countries = job.get("countries") or []
     pay_min, pay_max, currency, period = salary(text, countries[0] if countries else None)

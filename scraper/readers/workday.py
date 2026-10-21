@@ -17,8 +17,8 @@ def list_jobs(c):
         total = total or d["total"]  # only the first page reports the total
         if not d["jobPostings"]:
             break
-        # some entries come without a link (no job page to send users to): skip them
-        jobs += [{"source_id": p["externalPath"], "title": p["title"]} for p in d["jobPostings"] if p.get("externalPath")]
+        # some entries come without a link or title (Intel, NXP): skip them
+        jobs += [{"source_id": p["externalPath"], "title": p["title"]} for p in d["jobPostings"] if p.get("externalPath") and p.get("title")]
         offset += PAGE
     return jobs
 

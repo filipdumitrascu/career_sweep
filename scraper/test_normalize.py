@@ -43,7 +43,9 @@ def test_text_fields():
     assert n("Cloud Engineer", "Experience with hybrid cloud and MS Office")["degree"] is None
     assert n("Engineer", work_mode="onsite", office_days=2)["work_mode"] == "hybrid"  # days beat labels
     assert n("Engineer", office_days=0)["work_mode"] == "remote"
-    assert n("Working Student Embedded")["employment_type"] == "internship"
+    assert n("Working Student Embedded")["seniority"] == "intern"
+    assert n("Account Executive, International")["seniority"] != "intern"  # "International" is not "intern"
+    assert n("Fulfillment Intern", "Must be at least 18 years of age. Work experience a plus.")["years_min"] is None
     assert n("Dev", locations=["Bucharest, Bucharest, Romania"])["locations"] == ["Bucharest, Romania"]
     assert n("Account Executive", locations=["Poland - Remote"])["work_mode"] == "remote"
 
@@ -66,15 +68,21 @@ def test_countries():
 
 
 def test_places():
-    assert city_of("India, Telangana, Hyderabad", "microsoft") == "Hyderabad"
-    assert city_of("Romania, Multiple Locations", "microsoft") is None
-    assert city_of("USA - Sunnyvale, CA", "workday") == "Sunnyvale"
-    assert city_of("Iași, IS, Romania", "smartrecruiters") == "Iasi"
-    assert city_of("Bucuresti, Romania", "amazon") == "Bucharest"
-    assert city_of("Remote", "greenhouse") is None and city_of("N/A", "greenhouse") is None
-    assert places(["Iasi, Romania", "Berlin, Germany"], ["RO", "DE"], "amazon") == ["RO:Iasi", "DE:Berlin"]
-    assert places(["San Jose"], ["US"], "workday") == ["US:San Jose"]  # one country: use it
-    assert places(["San Jose", "Dublin"], ["US", "IE"], "workday") == ["IE:Dublin"]  # unsure country: skip
+    assert city_of("USA - Sunnyvale, CA") == "Sunnyvale"
+    assert city_of("Bucharest - Iuliu Maniu Boulevard") == "Bucharest"
+    assert city_of("United Kingdom, Edinburgh, SC, Freer Building") == "Edinburgh"
+    assert city_of("India - Hyderabad") == "Hyderabad" and city_of("Poland - Remote") is None
+    assert city_of("(do not use) Mumbai Nirlon Know. Pk B7") is None
+    assert city_of("US, Oregon, Hillsboro") == "Hillsboro" and city_of("India, Telangana, Hyderabad") == "Hyderabad"
+    assert city_of("New York, NY, USA") == "New York"  # a city that shares a state's name still works when first
+    assert city_of("Iași, IS, Romania") == "Iasi"
+    assert city_of("Bucuresti, Romania") == "Bucharest" and city_of("Cluj - 21 Decembrie 1989 Boulevard") == "Cluj-Napoca"
+    assert city_of("Headquarters eMAG Group") is None
+    assert city_of("Remote") is None and city_of("N/A") is None and city_of("RO") is None
+    assert places(["Iasi, Romania", "Berlin, Germany"], ["RO", "DE"]) == ["RO:Iasi", "DE:Berlin"]
+    assert places(["Hyderabad, TS, IN", "Bucharest, B, RO"], ["IN", "RO"]) == ["IN:Hyderabad", "RO:Bucharest"]  # Eightfold
+    assert places(["San Jose"], ["US"]) == ["US:San Jose"]  # one country: use it
+    assert places(["San Jose", "Dublin"], ["US", "IE"]) == ["IE:Dublin"]  # unsure country: skip
 
 
 def test_salary():

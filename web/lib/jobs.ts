@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { EXPERIENCE, fold, PAGE_SIZE, type Company, type Facets, type Filters, type JobDetail, type JobRow } from "./filters";
+import { fold, PAGE_SIZE, type Company, type Facets, type Filters, type JobDetail, type JobRow } from "./filters";
 import { DEGREES } from "./labels";
 
 // Data changes once a day (the daily scan), so Vercel's CDN may answer a repeated request for an hour
@@ -24,9 +24,6 @@ function where(f: Filters) {
   if (f.family.length) w.push(sql`j.role_family = any(${f.family})`);
   if (f.mode.length) w.push(sql`j.work_mode = any(${f.mode})`);
   if (f.type.length) w.push(sql`j.employment_type = any(${f.type})`);
-  const exp = EXPERIENCE[f.exp];
-  if (exp)
-    w.push(sql`(j.years_min between ${exp.min} and ${exp.max} or (j.years_min is null and j.seniority = any(${exp.levels})))`);
   // Jobs that don't state a degree stay visible: hiding them would hide most jobs.
   const degrees = Object.keys(DEGREES);
   if (degrees.includes(f.degree))

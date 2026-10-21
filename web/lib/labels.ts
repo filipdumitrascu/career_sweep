@@ -1,12 +1,12 @@
 // Values match what the scraper writes (scraper/normalize.py).
 export const LEVELS = {
-  intern: "Intern",
+  intern: "Intern / Trainee",
   entry: "Entry / Junior",
   mid: "Mid",
   senior: "Senior",
   staff: "Staff / Principal",
   lead: "Lead / Manager",
-  director: "Director+",
+  director: "Director / Executive",
 };
 
 export const FAMILIES = {
@@ -32,7 +32,7 @@ export const FAMILIES = {
 
 export const MODES = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" };
 
-export const TYPES = { "full-time": "Full-time", "part-time": "Part-time", contract: "Contract", internship: "Internship" };
+export const TYPES = { "full-time": "Full-time", "part-time": "Part-time", contract: "Fixed-term / Contract" };
 
 export const DEGREES = { bachelor: "Bachelor's", master: "Master's", phd: "PhD" };
 

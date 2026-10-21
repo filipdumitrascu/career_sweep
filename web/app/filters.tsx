@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { EXPERIENCE, fold, type Facets, type Filters } from "@/lib/filters";
+import { fold, type Facets, type Filters } from "@/lib/filters";
 import { countryName, DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
 
 type Set = (changes: Partial<Filters>) => void;
@@ -58,12 +58,12 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Chips({ options, value, onChange, single }: { options: Record<string, string>; value: string[]; onChange: (v: string[]) => void; single?: boolean }) {
+function Chips({ options, value, onChange }: { options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {Object.entries(options).map(([k, label]) => {
         const on = value.includes(k);
-        const next = on ? value.filter((x) => x !== k) : single ? [k] : [...value, k];
+        const next = on ? value.filter((x) => x !== k) : [...value, k];
         return (
           <button key={k} type="button" aria-pressed={on} onClick={() => onChange(next)}
             className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${on ? "border-accent bg-accent text-white" : "border-line hover:border-muted"}`}>
@@ -188,7 +188,7 @@ const ROLE_OPTIONS = Object.entries(FAMILIES).map(([value, label]) => ({ value, 
 
 export function FilterPanel({ filters, set, facets }: { filters: Filters; set: Set; facets: Facets | undefined }) {
   const [open, setOpen] = useState(false);
-  const active = [filters.q, filters.exp, filters.degree, filters.posted].filter(Boolean).length +
+  const active = [filters.q, filters.degree, filters.posted].filter(Boolean).length +
     filters.loc.length + filters.company.length + filters.level.length + filters.family.length + filters.mode.length + filters.type.length;
 
   return (
@@ -214,10 +214,6 @@ export function FilterPanel({ filters, set, facets }: { filters: Filters; set: S
         <Group title="Experience level">
           <Chips options={LEVELS} value={filters.level} onChange={(level) => set({ level })} />
         </Group>
-        <Group title="My experience">
-          <Chips single options={Object.fromEntries(Object.entries(EXPERIENCE).map(([k, e]) => [k, e.label]))}
-            value={filters.exp ? [filters.exp] : []} onChange={([exp = ""]) => set({ exp })} />
-        </Group>
         <Group title="Role">
           <MultiSelect placeholder="Search roles…" options={ROLE_OPTIONS} value={filters.family} onChange={(family) => set({ family })} />
         </Group>
@@ -239,4 +235,4 @@ export function FilterPanel({ filters, set, facets }: { filters: Filters; set: S
   );
 }
 
-const emptyChanges: Partial<Filters> = { q: "", loc: [], company: [], level: [], family: [], mode: [], type: [], exp: "", degree: "", posted: "" };
+const emptyChanges: Partial<Filters> = { q: "", loc: [], company: [], level: [], family: [], mode: [], type: [], degree: "", posted: "" };

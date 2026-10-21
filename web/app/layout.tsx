@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "CareerSweep - every job, one search",
+  title: "CareerSweep - every job in one place",
   description: "Jobs from Google, Microsoft, Amazon and more, updated daily, with links to apply on the official site.",
 };
 
