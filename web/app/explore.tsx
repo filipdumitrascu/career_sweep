@@ -95,8 +95,8 @@ export function Explore() {
                       {r.company} · {r.locations[0] ?? "Location not stated"}
                       {r.locations.length > 1 && ` +${r.locations.length - 1}`}
                     </p>
-                    <p className="text-sm">{formatSalary(r) ?? <span className="text-muted">Salary not listed</span>}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1"><Tags job={r} /></div>
+                    <p className="mt-1.5 text-sm">{formatSalary(r) ?? <span className="text-muted">Salary not listed</span>}</p>
                   </div>
                 </button>
               </li>
@@ -129,8 +129,6 @@ export function Explore() {
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1"><Tags job={detail} /></div>
                   <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                    <dt className="text-muted">Salary</dt>
-                    <dd>{formatSalary(detail) ? `${formatSalary(detail)}, before tax` : <span className="text-muted">Not listed in the job ad</span>}</dd>
                     <dt className="text-muted">Posted</dt><dd>{formatDate(detail.posted_at)}</dd>
                     <dt className="text-muted">Location</dt>
                     <dd>{detail.locations.join(" · ") || detail.countries.map(countryName).join(", ") || "Not stated"}</dd>
@@ -138,6 +136,8 @@ export function Explore() {
                     {detail.years_min !== null && (<><dt className="text-muted">Experience</dt><dd>{detail.years_min}+ years</dd></>)}
                     {detail.degree && (<><dt className="text-muted">Degree</dt><dd>{DEGREES[detail.degree as keyof typeof DEGREES]}</dd></>)}
                     {detail.skills.length > 0 && (<><dt className="text-muted">Skills</dt><dd className="flex flex-wrap gap-1">{detail.skills.map((s) => <Chip key={s}>{s}</Chip>)}</dd></>)}
+                    <dt className="text-muted">Salary</dt>
+                    <dd>{formatSalary(detail) ? `${formatSalary(detail)}, before tax` : <span className="text-muted">Not listed in the job ad</span>}</dd>
                   </dl>
                   <a href={detail.url} target="_blank" rel="noopener noreferrer"
                     className="mt-5 block rounded-lg bg-accent px-4 py-2.5 text-center font-medium text-white hover:opacity-90">

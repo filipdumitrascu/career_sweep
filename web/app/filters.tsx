@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { EXPERIENCE, fold, type Facets, type Filters } from "@/lib/filters";
-import { CONTINENTS } from "@/lib/geo";
 import { countryName, DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
 
 type Set = (changes: Partial<Filters>) => void;
@@ -37,7 +36,7 @@ export function SearchBar({ value, sort, set, loading }: { value: string; sort: 
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search jobs by title, skill or company (e.g. nurse, lawyer, python)"
+        placeholder="Search jobs by title, skill or company"
         aria-label="Search jobs"
         className="w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
       />
@@ -93,13 +92,14 @@ function Dropdown({ placeholder, chips, onRemove, children }: {
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const items = open ? children(fold(text.trim())) : null;
   return (
     <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <input value={text} onChange={(e) => setText(e.target.value)} onFocus={() => setOpen(true)} placeholder={placeholder} aria-label={placeholder} className={inputClass} />
-      {open && (
+      {items && (
         // a pick clears the typed text, so the next search starts fresh; the list stays open for more picks
         <ul onClick={() => setText("")} className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-line bg-surface py-1 shadow-lg">
-          {children(fold(text.trim()))}
+          {items}
         </ul>
       )}
       {chips.length > 0 && (
@@ -128,7 +128,7 @@ const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x
 const empty = <li className="px-2 py-1.5 text-sm text-muted">Nothing found</li>;
 
 function MultiSelect({ placeholder, options, value, onChange }: {
-  placeholder: string; options: { value: string; label: string; hint?: string | number; domain?: string | null }[];
+  placeholder: string; options: { value: string; label: string; domain?: string | null }[];
   value: string[]; onChange: (v: string[]) => void;
 }) {
   const label = (v: string) => options.find((o) => o.value === v)?.label ?? v;
@@ -141,7 +141,6 @@ function MultiSelect({ placeholder, options, value, onChange }: {
             <Option checked={value.includes(o.value)} onClick={() => onChange(toggle(value, o.value))}>
               {o.domain !== undefined && <Logo domain={o.domain} size={18} />}
               <span className="flex-1 truncate">{o.label}</span>
-              {o.hint !== undefined && <span className="text-xs text-muted">{o.hint}</span>}
             </Option>
           </li>
         )) : empty;
@@ -150,45 +149,36 @@ function MultiSelect({ placeholder, options, value, onChange }: {
   );
 }
 
-// One search-first box for continents, countries and cities (like LinkedIn/Airbnb): suggestions when empty,
-// ranked matches when typing. Scales to any number of cities because only ~10 rows are ever shown.
+// One search box for countries and cities (like Google): nothing to browse, matches appear as you type.
 function LocationPicker({ countries, places, value, onChange }: {
   countries: Facets["countries"]; places: Facets["places"]; value: string[]; onChange: (v: string[]) => void;
 }) {
   type Hit = { t: string; name: string; kind: string; jobs: number };
   const all = useMemo<Hit[]>(() => [
-    ...Object.entries(CONTINENTS).map(([t, c]) => ({ t, name: c.name, kind: "region", jobs: 1e9 })),
     ...countries.map((c) => ({ t: c.code, name: countryName(c.code), kind: "country", jobs: c.jobs })),
     ...places.map((p) => ({ t: p.place, name: `${p.place.slice(3)}, ${countryName(p.place.slice(0, 2))}`, kind: "city", jobs: p.jobs })),
   ], [countries, places]);
-
   const label = (t: string) => all.find((h) => h.t === t)?.name ?? t;
   const pick = (t: string) => onChange(toggle(value, t));
-  const row = (h: Hit) => (
-    <li key={h.t}>
-      <Option checked={value.includes(h.t)} onClick={() => pick(h.t)}>
-        <span className="flex-1 truncate">{h.name}</span>
-        <span className="text-xs text-muted">{h.kind}</span>
-      </Option>
-    </li>
-  );
-  const heading = (text: string) => <li key={text} className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{text}</li>;
 
   return (
-    <Dropdown placeholder="City or country, e.g. Bucharest" chips={value.map((t) => ({ key: t, label: label(t) }))} onRemove={pick}>
+    <Dropdown placeholder="City or country" chips={value.map((t) => ({ key: t, label: label(t) }))} onRemove={pick}>
       {(text) => {
-        if (!text) {
-          const of = (kind: string, n: number) => all.filter((h) => h.kind === kind).slice(0, n);
-          return [heading("Regions"), ...of("region", 6).map(row), heading("Popular countries"), ...of("country", 6).map(row),
-            heading("Popular cities"), ...of("city", 6).map(row)];
-        }
-        // Names starting with the text first (e.g. "bu" -> Bulgaria, Bucharest), then by number of jobs.
+        if (!text) return null;
+        // Names starting with the text first (e.g. "rom" -> Romania, Rome), then by number of jobs.
         const hits = all
           .map((h) => ({ h, at: fold(h.name).indexOf(text) }))
           .filter((x) => x.at >= 0)
           .sort((a, b) => Number(a.at > 0) - Number(b.at > 0) || b.h.jobs - a.h.jobs)
           .slice(0, 12);
-        return hits.length ? hits.map((x) => row(x.h)) : empty;
+        return hits.length ? hits.map(({ h }) => (
+          <li key={h.t}>
+            <Option checked={value.includes(h.t)} onClick={() => pick(h.t)}>
+              <span className="flex-1 truncate">{h.name}</span>
+              <span className="text-xs text-muted">{h.kind}</span>
+            </Option>
+          </li>
+        )) : empty;
       }}
     </Dropdown>
   );
@@ -219,7 +209,7 @@ export function FilterPanel({ filters, set, facets }: { filters: Filters; set: S
         </Group>
         <Group title="Company">
           <MultiSelect placeholder="Search companies…" value={filters.company} onChange={(company) => set({ company })}
-            options={(facets?.companies ?? []).map((c) => ({ value: c.slug, label: c.name, hint: c.jobs, domain: c.domain }))} />
+            options={(facets?.companies ?? []).map((c) => ({ value: c.slug, label: c.name, domain: c.domain }))} />
         </Group>
         <Group title="Experience level">
           <Chips options={LEVELS} value={filters.level} onChange={(level) => set({ level })} />

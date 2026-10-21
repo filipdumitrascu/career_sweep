@@ -15,7 +15,7 @@ export const EXPERIENCE: Record<string, { label: string; min: number; max: numbe
 
 export type Filters = {
   q: string;
-  loc: string[]; // "europe" (continent), "RO" (country), "RO:Bucharest" (city)
+  loc: string[]; // "RO" (country) or "RO:Bucharest" (city)
   company: string[];
   level: string[];
   family: string[];
@@ -35,7 +35,7 @@ export function parseFilters(p: Params): Filters {
   const page = Number(one(p.page));
   return {
     q: one(p.q).slice(0, 200),
-    loc: list(p.loc).filter((t) => /^([a-z-]+|[A-Z]{2}|[A-Z]{2}:.{1,80})$/.test(t)), // continent keys contain "-"
+    loc: list(p.loc).filter((t) => /^[A-Z]{2}(:.{1,80})?$/.test(t)),
     company: list(p.company),
     level: list(p.level),
     family: list(p.family),
@@ -91,6 +91,6 @@ export type JobDetail = JobRow & {
   skills: string[];
 };
 
-export type Company = { slug: string; name: string; domain: string | null; jobs: number };
+export type Company = { slug: string; name: string; domain: string | null };
 // Job counts rank location suggestions; the list is sorted by jobs, most first.
 export type Facets = { companies: Company[]; countries: { code: string; jobs: number }[]; places: { place: string; jobs: number }[] };

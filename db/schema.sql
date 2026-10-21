@@ -45,8 +45,6 @@ create index if not exists jobs_places_idx    on jobs using gin (places);
 create index if not exists jobs_search_trgm   on jobs using gin (search_text gin_trgm_ops);
 
 -- Filter counts, refreshed by the scanner after each run (cheaper than counting on every click).
-create materialized view if not exists company_counts as
-  select company_id, count(*)::int as jobs from jobs group by company_id;
 create materialized view if not exists country_counts as
   select code, count(*)::int as jobs from jobs, unnest(countries) code group by code;
 create materialized view if not exists place_counts as

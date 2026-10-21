@@ -1,6 +1,5 @@
 import { sql } from "./db";
 import { EXPERIENCE, fold, PAGE_SIZE, type Company, type Facets, type Filters, type JobDetail, type JobRow } from "./filters";
-import { splitLocations } from "./geo";
 import { DEGREES } from "./labels";
 
 // Data changes once a day (the daily scan), so Vercel's CDN may answer a repeated request for an hour
@@ -15,7 +14,8 @@ function where(f: Filters) {
   // Every word must appear in title, skills or company; search_text is pre-folded and trigram-indexed.
   for (const word of fold(f.q).split(/\s+/).filter(Boolean).slice(0, 8))
     w.push(sql`j.search_text like ${"%" + word.replace(/[\\%_]/g, "\\$&") + "%"}`);
-  const { countries, cities } = splitLocations(f.loc);
+  const cities = f.loc.filter((t) => t.includes(":"));
+  const countries = f.loc.filter((t) => !t.includes(":"));
   if (countries.length && cities.length) w.push(sql`(j.countries && ${countries} or j.places && ${cities})`);
   else if (countries.length) w.push(sql`j.countries && ${countries}`); // && (overlap) uses the GIN index
   else if (cities.length) w.push(sql`j.places && ${cities}`);
@@ -64,11 +64,9 @@ export async function getJob(id: string) {
 }
 
 export async function getFacets(): Promise<Facets> {
-  // counts come from materialized views the scanner refreshes after each run
+  // location counts (for ranking suggestions) come from materialized views the scanner refreshes after each run
   const [companies, countries, places] = await Promise.all([
-    sql<Company[]>`
-      select c.slug, c.name, c.domain, coalesce(cc.jobs, 0) as jobs
-      from companies c left join company_counts cc on cc.company_id = c.id order by c.name`,
+    sql<Company[]>`select slug, name, domain from companies order by name`,
     sql<Facets["countries"]>`select code, jobs from country_counts order by jobs desc`,
     // shortcut: every city goes to the browser (~20 bytes each); move city search to the server past ~50k cities
     sql<Facets["places"]>`select place, jobs from place_counts order by jobs desc`,

@@ -24,7 +24,9 @@ COLUMNS = ["source_id", "title", "url", "locations", "countries", "places", "ski
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
     f"values (%s, coalesce(%s::timestamptz, now()), {', '.join(['%s'] * len(COLUMNS))}) "
-    "on conflict (company_id, source_id) do nothing"
+    # overwrite: a row rewritten here was stored incomplete (by an older scanner version)
+    "on conflict (company_id, source_id) do update set posted_at = excluded.posted_at, "
+    + ", ".join(f"{c} = excluded.{c}" for c in COLUMNS if c != "source_id")
 )
 
 
@@ -50,8 +52,9 @@ def scan(conn, company):
     if not listed:
         raise RuntimeError("0 jobs listed - reader is probably broken")
 
-    known = {r[0] for r in conn.execute("select source_id from jobs where company_id = %s", (company_id,))}
-    new = [j for sid, j in listed.items() if sid not in known]
+    # search_text is never empty for a complete row, so an empty one marks a job to fetch again and repair
+    stored = dict(conn.execute("select source_id, search_text <> '' from jobs where company_id = %s", (company_id,)).fetchall())
+    new = [j for sid, j in listed.items() if not stored.get(sid)]
     if hasattr(reader, "detail") and new:
         with ThreadPoolExecutor(getattr(reader, "DETAIL_WORKERS", 4)) as pool:
             new = [j for j in pool.map(lambda j: _detail(reader, company, j), new) if j]
@@ -60,22 +63,22 @@ def scan(conn, company):
         r["search_text"] = fold(" ".join([r["title"], *r["skills"], company["name"]]))
         r["places"] = places(r["locations"], r.get("countries") or [], company["platform"])
 
-    gone = list(known - listed.keys())  # no longer on the company's site
+    gone = list(stored.keys() - listed.keys())  # no longer on the company's site
 
     with conn.transaction():
         with conn.cursor() as cur:
             cur.executemany(INSERT, [(company_id, r.get("posted_at"), *(r.get(c) for c in COLUMNS)) for r in rows])
         # A sudden big drop means a partial/broken listing, not mass removal: keep the jobs until a good scan.
         removed = 0
-        if len(listed) >= 0.5 * len(known):
+        if len(listed) >= 0.5 * len(stored):
             removed = conn.execute("delete from jobs where company_id = %s and source_id = any(%s)", (company_id, gone)).rowcount
         else:
-            log.warning("%s: listed %d but %d are stored - not removing any", company["slug"], len(listed), len(known))
+            log.warning("%s: listed %d but %d are stored - not removing any", company["slug"], len(listed), len(stored))
         conn.execute(
             "update companies set last_scan_at = now(), last_scan_ok = true, last_scan_jobs = %s where id = %s",
             (len(listed), company_id),
         )
-    log.info("%s: %d listed, %d new, %d removed", company["slug"], len(listed), len(rows), removed)
+    log.info("%s: %d listed, %d new or repaired, %d removed", company["slug"], len(listed), len(rows), removed)
 
 
 def main(slugs: list[str]) -> int:
@@ -96,7 +99,6 @@ def main(slugs: list[str]) -> int:
                 conn.execute("update companies set last_scan_at = now(), last_scan_ok = false where slug = %s", (company["slug"],))
                 conn.commit()
                 failed.append(company["slug"])
-        conn.execute("refresh materialized view company_counts")
         conn.execute("refresh materialized view country_counts")
         conn.execute("refresh materialized view place_counts")
         conn.commit()
