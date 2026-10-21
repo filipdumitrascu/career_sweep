@@ -16,9 +16,14 @@ function where(f: Filters) {
     w.push(sql`j.search_text like ${"%" + word.replace(/[\\%_]/g, "\\$&") + "%"}`);
   const cities = f.loc.filter((t) => t.includes(":"));
   const countries = f.loc.filter((t) => !t.includes(":"));
-  if (countries.length && cities.length) w.push(sql`(j.countries && ${countries} or j.places && ${cities})`);
-  else if (countries.length) w.push(sql`j.countries && ${countries}`); // && (overlap) uses the GIN index
-  else if (cities.length) w.push(sql`j.places && ${cities}`);
+  const cityCountries = [...new Set(cities.map((t) => t.slice(0, 2)))];
+  const loc = [
+    countries.length && sql`j.countries && ${countries}`, // && (overlap) uses the GIN index
+    cities.length && sql`j.places && ${cities}`,
+    // jobs open anywhere in that country ("Multiple Cities, Romania", "ROMANIA") name no city: they match its cities too
+    cities.length && sql`(j.places = '{}' and j.countries && ${cityCountries})`,
+  ].filter((x) => x !== 0);
+  if (loc.length) w.push(sql`(${loc.reduce((a, b) => sql`${a} or ${b}`)})`); // brackets: the other filters are joined with "and"
   if (f.company.length) w.push(sql`c.slug = any(${f.company})`);
   if (f.level.length) w.push(sql`j.seniority = any(${f.level})`);
   if (f.family.length) w.push(sql`j.role_family = any(${f.family})`);
