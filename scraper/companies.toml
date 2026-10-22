@@ -281,7 +281,8 @@ slug = "accenture"
 name = "Accenture"
 domain = "accenture.com"
 platform = "accenture"
-country_site = "ro-en"
+# English sites with jobs; es/it/fr/de/pt answer only in their language. in-en skipped (10,000+ jobs).
+country_sites = ["ro-en", "us-en", "gb-en", "ie-en", "nl-en", "pl-en", "ch-en", "se-en", "be-en", "ca-en", "au-en", "sg-en", "cz-en", "hu-en", "bg-en"]
 
 [[company]]
 slug = "globant"
@@ -326,3 +327,200 @@ name = "Bitdefender"
 domain = "bitdefender.com"
 platform = "greenhouse"
 board = "scbitdefendersrl"
+
+# --- Round 3 (Oct 2026): popular companies. Sizes when added are in docs/HISTORY.md §16. ---
+
+[[company]]
+slug = "nvidia"
+name = "NVIDIA"
+domain = "nvidia.com"
+platform = "workday"
+host = "nvidia.wd5.myworkdayjobs.com"
+tenant = "nvidia"
+site = "NVIDIAExternalCareerSite"
+
+[[company]]
+slug = "apple"
+name = "Apple"
+domain = "apple.com"
+platform = "apple"
+
+[[company]]
+slug = "netflix"
+name = "Netflix"
+domain = "netflix.com"
+platform = "eightfold"
+host = "explore.jobs.netflix.net"
+api = "v2"  # the newer API answers 403 here
+
+[[company]]
+slug = "spotify"
+name = "Spotify"
+domain = "spotify.com"
+platform = "lever"
+board = "spotify"
+
+[[company]]
+slug = "openai"
+name = "OpenAI"
+domain = "openai.com"
+platform = "ashby"
+board = "openai"
+
+[[company]]
+slug = "atlassian"
+name = "Atlassian"
+domain = "atlassian.com"
+platform = "atlassian"
+
+[[company]]
+slug = "airbnb"
+name = "Airbnb"
+domain = "airbnb.com"
+platform = "greenhouse"
+board = "airbnb"
+
+[[company]]
+slug = "datadog"
+name = "Datadog"
+domain = "datadoghq.com"
+platform = "greenhouse"
+board = "datadog"
+
+[[company]]
+slug = "databricks"
+name = "Databricks"
+domain = "databricks.com"
+platform = "greenhouse"
+board = "databricks"
+
+[[company]]
+slug = "cloudflare"
+name = "Cloudflare"
+domain = "cloudflare.com"
+platform = "greenhouse"
+board = "cloudflare"
+
+[[company]]
+slug = "jetbrains"
+name = "JetBrains"
+domain = "jetbrains.com"
+platform = "greenhouse"
+board = "jetbrains"
+
+[[company]]
+slug = "jane-street"
+name = "Jane Street"
+domain = "janestreet.com"
+platform = "greenhouse"
+board = "janestreet"
+
+[[company]]
+slug = "hudson-river-trading"
+name = "Hudson River Trading"
+domain = "hudsonrivertrading.com"
+platform = "greenhouse"
+board = "wehrtyou"
+
+[[company]]
+slug = "jump-trading"
+name = "Jump Trading"
+domain = "jumptrading.com"
+platform = "greenhouse"
+board = "jumptrading"
+
+[[company]]
+slug = "imc"
+name = "IMC Trading"
+domain = "imc.com"
+platform = "greenhouse"
+board = "imc"
+
+[[company]]
+slug = "drw"
+name = "DRW"
+domain = "drw.com"
+platform = "greenhouse"
+board = "drweng"
+
+[[company]]
+slug = "optiver"
+name = "Optiver"
+domain = "optiver.com"
+platform = "greenhouse"
+board = "optiverus"
+
+[[company]]
+slug = "adyen"
+name = "Adyen"
+domain = "adyen.com"
+platform = "greenhouse"
+board = "adyen"
+
+[[company]]
+slug = "wise"
+name = "Wise"
+domain = "wise.com"
+platform = "smartrecruiters"
+board = "wise"
+
+[[company]]
+slug = "booking"
+name = "Booking.com"
+domain = "booking.com"
+platform = "jibe"
+base = "https://jobs.booking.com"
+job_path = "/booking/jobs"
+
+[[company]]
+slug = "sig"
+name = "Susquehanna (SIG)"
+domain = "sig.com"
+platform = "jibe"
+base = "https://careers.sig.com"
+job_path = "/jobs"
+
+[[company]]
+slug = "zalando"
+name = "Zalando"
+domain = "zalando.com"
+platform = "zalando"
+
+[[company]]
+slug = "keysight"
+name = "Keysight"
+domain = "keysight.com"
+platform = "jibe"
+base = "https://jobs.keysight.com"
+job_path = "/jobs"
+
+[[company]]
+slug = "garmin"
+name = "Garmin"
+domain = "garmin.com"
+platform = "jibe"
+base = "https://careers.garmin.com"
+job_path = "/jobs"
+
+[[company]]
+slug = "epam"
+name = "EPAM"
+domain = "epam.com"
+platform = "epam"
+
+[[company]]
+slug = "luxoft"
+name = "Luxoft"
+domain = "luxoft.com"
+platform = "jsonld"
+list_url = "https://career.luxoft.com/jobs?page={page}"
+link = "/jobs/[a-z0-9-]+-\\d+"
+
+[[company]]
+slug = "libra-bank"
+name = "Libra Bank"
+domain = "librabank.ro"
+platform = "htmlpage"
+list_url = "https://www.librabank.ro/Cariere"
+link = "/Cariere/[^\"]+/\\d+"
+location = "Bucharest, Romania"

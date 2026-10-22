@@ -2,12 +2,11 @@
 The list comes as JSON-wrapped HTML; each job page carries schema.org JobPosting data (JSON-LD)."""
 
 import html
-import json
 import re
 from urllib.parse import urljoin
 
 from ..fetch import request
-from ..geo import countries_in
+from .jsonld import apply_posting, job_posting
 
 PAGE = 100
 CARD = re.compile(r'<a[^>]+href="(/[^"]*job/[^"]+)"[^>]*data-job-id="(\d+)"[^>]*>(.*?)</a>', re.S)
@@ -38,20 +37,4 @@ def list_jobs(c):
 
 
 def detail(c, job):
-    page = request("GET", job["url"]).text
-    posting = {}
-    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
-        try:
-            data = json.loads(block)
-        except ValueError:
-            continue
-        if "JobPosting" in str(data.get("@type")):
-            posting = data
-            break
-    places = posting.get("jobLocation") or []
-    places = places if isinstance(places, list) else [places]
-    locs = [", ".join(filter(None, [(p.get("address") or {}).get(k) for k in ("addressLocality", "addressRegion", "addressCountry")]))
-            for p in places] or job["locations"]
-    locs = [loc for loc in locs if loc]
-    return {**job, "locations": locs, "countries": countries_in(" | ".join(locs)),
-            "description": posting.get("description"), "posted_at": posting.get("datePosted")}
+    return apply_posting(job, job_posting(request("GET", job["url"]).text))

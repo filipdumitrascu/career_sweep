@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { fold, type Facets, type Filters } from "@/lib/filters";
-import { countryName, DEGREES, FAMILIES, LEVELS, logoUrl, MODES, TYPES } from "@/lib/labels";
+import { countryName, DEGREES, FAMILIES, LEVELS, logoUrl, MODES, placeName, TYPES } from "@/lib/labels";
 
 type Set = (changes: Partial<Filters>) => void;
 
@@ -156,7 +156,7 @@ function LocationPicker({ countries, places, value, onChange }: {
   type Hit = { t: string; name: string; kind: string; jobs: number };
   const all = useMemo<Hit[]>(() => [
     ...countries.map((c) => ({ t: c.code, name: countryName(c.code), kind: "country", jobs: c.jobs })),
-    ...places.map((p) => ({ t: p.place, name: `${p.place.slice(3)}, ${countryName(p.place.slice(0, 2))}`, kind: "city", jobs: p.jobs })),
+    ...places.map((p) => ({ t: p.place, name: placeName(p.place), kind: "city", jobs: p.jobs })),
   ], [countries, places]);
   const label = (t: string) => all.find((h) => h.t === t)?.name ?? t;
   const pick = (t: string) => onChange(toggle(value, t));

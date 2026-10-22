@@ -44,7 +44,7 @@ export async function searchJobs(f: Filters) {
   const [rows, [{ total }]] = await Promise.all([
     sql<JobRow[]>`
       select j.id, j.title, j.locations, j.posted_at, j.seniority, j.work_mode, j.office_days, j.employment_type,
-             j.salary_min, j.salary_max, j.salary_currency, j.salary_period, c.name as company, c.domain
+             j.salary_min, j.salary_max, j.salary_currency, j.salary_period, c.name as company, c.slug as company_slug, c.domain
       from jobs j join companies c on c.id = j.company_id
       where ${where(f)}
       order by j.posted_at ${f.sort === "old" ? sql`asc` : sql`desc`}, j.id
@@ -57,8 +57,8 @@ export async function searchJobs(f: Filters) {
 export async function getJob(id: string) {
   if (!/^\d{1,18}$/.test(id)) return null;
   const [job] = await sql<JobDetail[]>`
-    select j.id, j.title, j.url, j.locations, j.countries, j.posted_at, j.seniority, j.role_family, j.work_mode,
-           j.office_days, j.employment_type, j.degree, j.years_min, j.skills, c.name as company, c.domain,
+    select j.id, j.title, j.url, j.locations, j.countries, j.places, j.posted_at, j.seniority, j.role_family, j.work_mode,
+           j.office_days, j.employment_type, j.degree, j.years_min, j.skills, c.name as company, c.slug as company_slug, c.domain,
            j.salary_min, j.salary_max, j.salary_currency, j.salary_period
     from jobs j join companies c on c.id = j.company_id
     where j.id = ${id}`;

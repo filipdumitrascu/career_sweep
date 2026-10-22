@@ -2,6 +2,7 @@
 
 from .geo import city_of, countries_in, places
 from .normalize import fold, html_to_text, normalize
+from .readers.workday import _split
 from .salary import salary
 
 
@@ -102,6 +103,21 @@ def test_salary():
                     "Salary range includes a sign-on bonus of $4,500 for this role"]:
         assert salary(not_pay) == (None, None, None, None), not_pay
     assert n("Engineer", "Salary: €55.000 per year", countries=["DE"])["salary_currency"] == "EUR"
+
+
+def test_salary_romanian_range():
+    # Libra Bank: "between X lei gross and Y lei gross"; lei amounts default to monthly
+    assert salary("Salariul de incadrare este in intervalul de 7000 lei brut si 13000 lei brut", "RO") == (7000, 13000, "RON", "month")
+    assert salary("Salariul brut: 15000 lei", "RO") == (15000, None, "RON", "month")
+
+
+def test_workday_split():
+    # NVIDIA-like: timeType has a group over the cap; jobFamilyGroup splits everything under it
+    f = [{"facetParameter": "timeType", "values": [{"id": "a", "count": 2725}, {"id": "b", "count": 4}]},
+         {"facetParameter": "jobFamilyGroup", "values": [{"id": "x", "count": 1732}, {"id": "y", "count": 997}]},
+         {"facetParameter": "workerSubType", "values": [{"id": "z", "count": 900}]}]
+    assert _split(f) == ("jobFamilyGroup", ["x", "y"])
+    assert _split(f[:1]) is None
 
 
 if __name__ == "__main__":

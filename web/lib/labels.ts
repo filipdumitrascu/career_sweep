@@ -1,3 +1,5 @@
+import { fold } from "./filters";
+
 // Values match what the scraper writes (scraper/normalize.py).
 export const LEVELS = {
   intern: "Intern / Trainee",
@@ -58,3 +60,18 @@ export const formatDate = (d: string | Date) =>
 // shortcut: Google's favicon service as logo source; store real logos per company when design matters.
 export const logoUrl = (domain: string | null) =>
   domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=64` : null;
+
+// "RO:Bucharest" -> "Bucharest, Romania"
+export const placeName = (place: string) => `${place.slice(3)}, ${countryName(place.slice(0, 2))}`;
+
+// "/jobs/123-senior-software-engineer": the id finds the job, the words help search engines and people.
+export const jobPath = (j: { id: string; title: string }) =>
+  `/jobs/${j.id}-${fold(j.title).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80)}`;
+
+// Public address, for sitemaps, canonical links and job markup. Set SITE_URL on Vercel when the domain changes.
+export const SITE_URL = process.env.SITE_URL ?? "https://careersweep.vercel.app";
+
+// Public contact address (company ideas, corrections). A dedicated inbox, so spam stays out of personal mail.
+export const CONTACT_EMAIL = "careersweep.contact@gmail.com";
+export const mailto = (subject: string, body = "") =>
+  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ""}`;

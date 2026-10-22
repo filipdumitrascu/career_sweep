@@ -1,5 +1,5 @@
-"""Accenture careers API. Config: country_site (e.g. ro-en).
-shortcut: one country site per company entry (the API is scoped per country); add entries to cover more countries."""
+"""Accenture careers API. Config: country_sites (e.g. ["ro-en", "us-en"]): the API answers one country per site.
+India (in-en) is left out on purpose: 10,000+ jobs, too many for the storage budget."""
 
 from ..fetch import request
 from ..geo import countries_in
@@ -8,10 +8,14 @@ PAGE = 100
 
 
 def list_jobs(c):
+    return [job for site in c["country_sites"] for job in _site(site)]
+
+
+def _site(site):
     jobs, start, total = [], 0, 1
     while start < total:
         form = {"startIndex": start, "maxResultSize": PAGE, "jobKeyword": "", "jobCountry": "", "jobLanguage": "en",
-                "countrySite": c["country_site"], "sortBy": "0"}
+                "countrySite": site, "sortBy": "0"}
         d = request("POST", "https://www.accenture.com/api/accenture/elastic/findjobs", files={k: (None, str(v)) for k, v in form.items()}).json()
         total, page = d["totalHits"]["total"], d["data"]
         if not page:
@@ -22,7 +26,7 @@ def list_jobs(c):
             jobs.append({
                 "source_id": j["requisitionId"],
                 "title": j["title"],
-                "url": j["jobDetailUrl"].replace("{0}", c["country_site"]),
+                "url": j["jobDetailUrl"].replace("{0}", site),
                 "description": (j.get("jobDescription") or "") + (j.get("qualification") or ""),
                 "posted_at": j.get("updateDate"),
                 "locations": locs,

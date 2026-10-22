@@ -3,7 +3,7 @@
 **Every job in one place.** CareerSweep reads the careers sites of large companies every day and puts all their
 open jobs into one fast, searchable page. Each job links to the official job page, where people apply.
 
-Live: https://careersweep.vercel.app (end of phase 1, October 2026: 42 companies, ~60,000 jobs worldwide, 84 MB of the free 500 MB).
+Live: https://careersweep.vercel.app (October 2026: 69 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
 
 ## What users can do
 
@@ -13,13 +13,18 @@ Live: https://careersweep.vercel.app (end of phase 1, October 2026: 42 companies
 - See each job's **level, work mode, skills, degree, years asked and salary** (when the ad states it, gross, in
   the ad's currency), then **Apply** on the company's site.
 - Share any search: all filters live in the page address.
+- Open **one page per job** (`/jobs/123-title`) and **one page per company** (`/companies/google`) with its offices
+  and latest jobs. Search engines can list these pages (sitemaps + schema.org `JobPosting` markup).
+- Read **About / Contact**, or **suggest a company** to add (by email to careersweep.contact@gmail.com).
 
 ## Companies
 
-Accenture (Romania), Adobe, Amazon, Analog Devices, BCR, Bitdefender, Bolt, BorgWarner, Bosch, Cisco, Continental,
-CrowdStrike, Deutsche Bank, eMAG, Electronic Arts, Endava, Ericsson, Globant, Google, HP, IBM, Infineon, ING, Intel,
-Lenovo, LSEG, Microchip, Microsoft, Nagarro, Nokia, NXP, Oracle, Orange, Renault Group, Salesforce, Stripe,
-Synopsys, Thales, Ubisoft, UiPath, Veridion, Vodafone.
+Accenture (15 countries), Adobe, Adyen, Airbnb, Amazon, Analog Devices, Apple, Atlassian, BCR, Bitdefender, Bolt,
+Booking.com, BorgWarner, Bosch, Cisco, Cloudflare, Continental, CrowdStrike, Databricks, Datadog, Deutsche Bank, DRW,
+eMAG, Electronic Arts, Endava, EPAM, Ericsson, Garmin, Globant, Google, HP, Hudson River Trading, IBM, IMC Trading,
+Infineon, ING, Intel, Jane Street, JetBrains, Jump Trading, Keysight, Lenovo, Libra Bank, LSEG, Luxoft, Microchip,
+Microsoft, Nagarro, Netflix, Nokia, NVIDIA, NXP, OpenAI, Optiver, Oracle, Orange, Renault Group, Salesforce, Spotify,
+Stripe, Susquehanna (SIG), Synopsys, Thales, Ubisoft, UiPath, Veridion, Vodafone, Wise, Zalando.
 
 ## How it works
 
@@ -36,13 +41,14 @@ GitHub Actions, every day 07:00 Romania time
 Supabase Postgres (free plan, ~570 bytes per job)
             ▲
             │  /api/jobs, /api/jobs/[id], /api/facets  (answers cached by Vercel's CDN for 1 hour)
+            │  job, company and companies pages (server-rendered, cached in memory for hours)
 Vercel (free Hobby plan): static Explore page; the browser fetches jobs as you filter
 ```
 
 | Folder | What's inside |
 |---|---|
-| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday, Greenhouse, SmartRecruiters, Ashby, Eightfold (Microsoft, Ericsson, Infineon, Vodafone), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), plus company-specific ones (Amazon, Google, IBM, Accenture, Globant, Bolt) and `htmlpage` for small sites with plain job links (Veridion) |
-| `web/` | Next.js 16 website: `app/explore.tsx` (page), `app/filters.tsx` (filters), `app/api/` (data endpoints), `lib/` (SQL, filter logic, labels) |
+| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday (splits companies above 2,000 jobs, e.g. NVIDIA), Greenhouse, SmartRecruiters, Ashby, Lever (Spotify), Eightfold (Microsoft, Ericsson, Infineon, Vodafone, Netflix), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), Jibe/iCIMS (Booking.com, SIG, Keysight, Garmin), `jsonld` for sites with schema.org job pages (Luxoft), plus company-specific ones (Amazon, Apple, Atlassian, Google, IBM, Accenture, EPAM, Globant, Bolt, Zalando) and `htmlpage` for small sites with plain job links (Veridion, Libra Bank) |
+| `web/` | Next.js 16 website: `app/explore.tsx` (search page), `app/jobs/[id]`, `app/companies/`, `app/about`, `app/suggest` (pages), `app/filters.tsx` (filters), `app/api/` (data endpoints), `app/*sitemap.ts` + `robots.ts` (for search engines), `lib/` (SQL, filter logic, labels) |
 | `db/` | `schema.sql` for a fresh database; `migrations/` for changes to the live one |
 | `.github/workflows/scrape.yml` | The daily scan |
 
@@ -89,7 +95,8 @@ Workflow for a change: branch → change → test locally → push the branch (V
 - **Extraction rule change** (level, salary, city…): bump `RULES_VERSION` in `scraper/normalize.py`. The next scan
   rewrites every job with the new rules, with no downtime.
 - **New company on a known platform:** add a block to `scraper/companies.toml`. Signs of a known platform:
-  `myworkdayjobs.com`, `greenhouse.io`, `smartrecruiters.com`, `ashbyhq.com`, an Eightfold `/careers/job/` site,
+  `myworkdayjobs.com`, `greenhouse.io`, `smartrecruiters.com`, `ashbyhq.com`, `jobs.lever.co`, an Eightfold `/careers/job/` site,
+  an iCIMS site whose `/api/jobs` answers JSON (Jibe), job pages with schema.org `JobPosting` data (`jsonld`),
   `oraclecloud.com` (Oracle Cloud), a `/widgets` endpoint (Phenom), `/en_US/careers/SearchJobs` (Avature),
   `/search-jobs/` (Radancy), `/go/.../` or `/search/?q=` with a jobs table (SuccessFactors). A small site with plain
   job links can use `htmlpage`. Otherwise it needs a new reader in `scraper/readers/`.
@@ -108,33 +115,38 @@ Workflow for a change: branch → change → test locally → push the branch (V
 
 Each step: ask Claude to build it, test locally, push a branch, check the Vercel preview, merge.
 
-**Now: make the site worth visiting (free)**
+**Done (October 2026): make the site worth visiting**
 
-1. **Company pages** (`/companies/google`): all of a company's jobs and offices.
-2. **One page per job + SEO:** each job at its own address with schema.org `JobPosting` markup, plus a
-   `sitemap.xml`, so Google can list CareerSweep jobs in search results (free visitors). The site is one page
-   today, so Google can't see individual jobs.
-3. **About / Contact page.** (Visitor statistics: Vercel Web Analytics is already added.)
-4. **More companies that attract visitors** (see the storage budget below):
-   - Big tech: NVIDIA (needs the Workday >2,000 upgrade), Apple, Netflix, Meta (likely blocked), Spotify,
-     Airbnb, Uber, Booking.com, Atlassian, Datadog, Databricks, Cloudflare, Shopify, JetBrains, OpenAI.
-   - Trading / quant: Jane Street, Citadel, Two Sigma, Hudson River Trading, Jump Trading, Optiver, IMC Trading,
-     DRW, Susquehanna (SIG), Bloomberg.
-   - Europe / fintech: Revolut, Wise, Klarna, Zalando, Adyen, plus the pending Romanian ones (`docs/HISTORY.md` §12: SAP, Cognizant, Siemens, Keysight,
-     Société Générale, Softwire, Luxoft, EPAM, Garmin, Forvia/Hella, Revolut, Banca Transilvania, Libra Bank, Amiq,
-     Raiffeisen).
-   - For each: find its platform (one line if Workday, Greenhouse, SmartRecruiters, Ashby, Eightfold, Oracle Cloud,
-     Phenom, Avature, Radancy, SuccessFactors), otherwise decide whether it's worth a reader.
-5. **Workday >2,000 upgrade:** split big Workday companies (NVIDIA, Accenture globally) by a facet.
+1. ✅ **Company pages** (`/companies`, `/companies/google`): offices with job counts and the latest jobs.
+2. ✅ **One page per job + SEO:** `/jobs/123-title` with schema.org `JobPosting` markup, `sitemap.xml` (main and
+   company pages), `/jobs/sitemap/N.xml` (jobs, 20,000 per file) and `robots.txt`. Next: submit the site in
+   Google Search Console (see below).
+3. ✅ **About / Contact** (`/about`) and **Suggest a company** (`/suggest`): both point to the email address
+   careersweep.contact@gmail.com (`CONTACT_EMAIL` in `web/lib/labels.ts`). No messages are stored in the database.
+4. ✅ **27 more companies:** NVIDIA, Apple, Netflix, Spotify, Airbnb, Atlassian, Datadog, Databricks, Cloudflare,
+   JetBrains, OpenAI, Jane Street, Hudson River Trading, Jump Trading, Optiver, IMC, DRW, SIG, Booking.com, Wise,
+   Adyen, Zalando, Keysight, Garmin, Luxoft, EPAM, Libra Bank; Accenture now reads 15 countries (India left out:
+   10,000+ jobs).
+5. ✅ **Workday >2,000 upgrade:** above 2,000 jobs the Workday reader splits by a filter (NVIDIA: job family).
 
-**Storage budget (stay on Supabase's free 500 MB):** ~60,000 jobs take ~84 MB (≈1.4 KB per job with indexes),
-so the free plan fits roughly 300,000 jobs. Keep ~100 MB spare for rewrites and growth: room for about **200,000
-more jobs**. Prefer companies people search for over companies with thousands of niche roles; check the size in
+**Still pending companies, and why:**
+- Bot protection (would need a real browser in the scanner): Meta, Uber, Citadel, Bloomberg, Revolut, Klarna, SAP,
+  Cognizant, Forvia/Hella, Banca Transilvania.
+- No public job list found: Shopify (35 roles on its page, no board), Two Sigma (answers 404 to readers), Softwire
+  (roles only in a React data stream), Amiq (no careers list), Raiffeisen (posts only on eJobs), Société Générale
+  (Taleo with a token step).
+- Too heavy for free scanning: Siemens (24,000+ jobs, 2.4 MB per job page).
+
+**Storage budget (stay on Supabase's free 500 MB):** ~60,000 jobs took ~84 MB (≈1.4 KB per job with indexes),
+so the free plan fits roughly 300,000 jobs. Round 3 adds ~23,000 jobs (~32 MB). Keep ~100 MB spare for rewrites
+and growth. Prefer companies people search for over companies with thousands of niche roles; check the size in
 Supabase (Reports → Database) after each batch. Only move to Supabase Pro (~$25/month) if the site earns money.
 
 **Then: go public**
 
-6. **Buy the domain** careersweep.com (Cloudflare Registrar, ~$10/year) and connect it to Vercel.
+6. **Buy the domain** careersweep.com (Cloudflare Registrar, ~$10/year) and connect it to Vercel. Then set the
+   Vercel environment variable `SITE_URL=https://careersweep.com` (sitemaps and job markup use it) and add the
+   domain in **Google Search Console** with its sitemaps, so Google starts listing job pages.
 7. **Promote and measure** for 2–3 months: friends, university groups, Romanian developer communities, Reddit.
    Watch Vercel Analytics. Decide on the next steps based on real traffic.
 8. **Login (phase 2, step H):** Supabase Auth (Google + email), profile page, saved jobs, admin page.
@@ -159,5 +171,5 @@ Supabase (Reports → Database) after each batch. Only move to Supabase Pro (~$2
 - **Backups:** not needed for jobs (the scan can rebuild them), but needed once users and accounts exist.
 - **Trademark check** for "CareerSweep" (TMview) before spending on marketing.
 
-Full history of decisions: `docs/HISTORY.md` (§14: state at the end of phase 1, all 42 companies and 17 readers).
-Notes for Claude Code: `docs/CLAUDE.md`.
+Full history of decisions: `docs/HISTORY.md` (§14: state at the end of phase 1; §16: pages, SEO and 27 more companies).
+Rules and known quirks: `docs/HISTORY.md` §17.

@@ -64,6 +64,7 @@ export type JobRow = {
   office_days: number | null;
   employment_type: string | null;
   company: string;
+  company_slug: string;
   domain: string | null;
   salary_min: string | null; // numeric columns arrive as strings
   salary_max: string | null;
@@ -74,6 +75,7 @@ export type JobRow = {
 export type JobDetail = JobRow & {
   url: string;
   countries: string[];
+  places: string[]; // "RO:Bucharest"
   role_family: string;
   degree: string | null;
   years_min: number | null;

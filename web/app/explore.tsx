@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FilterPanel, Logo, SearchBar } from "./filters";
+import { JobDetails, Tags } from "./job-bits";
+import { Brand, NavLinks } from "./nav";
 import { PAGE_SIZE, parseFilters, toQuery, type Facets, type Filters, type JobDetail, type JobRow } from "@/lib/filters";
-import { countryName, DEGREES, FAMILIES, formatDate, formatSalary, LEVELS, MODES, TYPES } from "@/lib/labels";
+import { formatDate, formatSalary, jobPath } from "@/lib/labels";
 
 // Fetch JSON for `url`, waiting `delay` ms first. A newer url cancels the older request, so 10 quick filter
 // clicks cost one request. The previous data stays on screen (dimmed) while the new one loads.
@@ -23,20 +24,6 @@ function useJSON<T>(url: string | null, delay = 0) {
     return () => { clearTimeout(t); ctl.abort(); };
   }, [url, delay]);
   return { data: url ? state?.data : undefined, loading: !!url && state?.url !== url, failed: state?.url === url && state.failed };
-}
-
-function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-md bg-hover px-1.5 py-0.5 text-xs">{children}</span>;
-}
-
-function Tags({ job }: { job: Pick<JobRow, "seniority" | "work_mode" | "office_days" | "employment_type"> }) {
-  const mode = job.work_mode && MODES[job.work_mode as keyof typeof MODES];
-  const tags = [
-    job.seniority && LEVELS[job.seniority as keyof typeof LEVELS],
-    mode && job.work_mode === "hybrid" && job.office_days ? `${mode} · ${job.office_days} day${job.office_days > 1 ? "s" : ""}/wk` : mode,
-    job.employment_type && TYPES[job.employment_type as keyof typeof TYPES],
-  ].filter(Boolean);
-  return <>{tags.map((t) => <Chip key={t}>{t}</Chip>)}</>;
 }
 
 export function Explore() {
@@ -67,10 +54,9 @@ export function Explore() {
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Link prefetch={false} href="/" className="shrink-0 text-2xl font-bold tracking-tight">
-            Career<span className="text-accent">Sweep</span>
-          </Link>
+          <Brand />
           <SearchBar value={filters.q} sort={filters.sort} set={set} loading={results.loading} />
+          <NavLinks />
         </div>
       </header>
 
@@ -84,7 +70,9 @@ export function Explore() {
           <ul className={`divide-y divide-line rounded-xl border border-line transition-opacity ${results.loading && results.data ? "opacity-50" : ""}`}>
             {rows.map((r) => (
               <li key={r.id}>
-                <button type="button" onClick={() => openJob(r.id)} className={`flex w-full gap-3 p-3 text-left hover:bg-hover ${r.id === jobId ? "bg-hover" : ""}`}>
+                {/* a real link (search engines follow it, Ctrl+click opens the job page); a plain click opens the side panel */}
+                <a href={jobPath(r)} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openJob(r.id); }}
+                  className={`flex w-full gap-3 p-3 text-left hover:bg-hover ${r.id === jobId ? "bg-hover" : ""}`}>
                   <Logo domain={r.domain} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
@@ -98,7 +86,7 @@ export function Explore() {
                     <div className="mt-1.5 flex flex-wrap gap-1 empty:hidden"><Tags job={r} /></div>
                     <p className="mt-1.5 text-sm">{formatSalary(r) ?? <span className="text-muted">Salary not listed</span>}</p>
                   </div>
-                </button>
+                </a>
               </li>
             ))}
             {results.data && !rows.length && <li className="p-8 text-center text-sm text-muted">No jobs match these filters.</li>}
@@ -120,30 +108,8 @@ export function Explore() {
               {job.failed && <p className="text-sm text-muted">This job is no longer available.</p>}
               {detail && (
                 <>
-                  <div className="flex items-center gap-3">
-                    <Logo domain={detail.domain} size={44} />
-                    <div>
-                      <h1 className="text-xl font-semibold leading-tight">{detail.title}</h1>
-                      <p className="text-sm text-muted">{detail.company}</p>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1"><Tags job={detail} /></div>
-                  <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                    <dt className="text-muted">Posted</dt><dd>{formatDate(detail.posted_at)}</dd>
-                    <dt className="text-muted">Location</dt>
-                    <dd>{detail.locations.join(" · ") || detail.countries.map(countryName).join(", ") || "Not stated"}</dd>
-                    <dt className="text-muted">Role</dt><dd>{FAMILIES[detail.role_family as keyof typeof FAMILIES]}</dd>
-                    {detail.years_min !== null && (<><dt className="text-muted">Experience</dt><dd>{detail.years_min}+ years</dd></>)}
-                    {detail.degree && (<><dt className="text-muted">Degree</dt><dd>{DEGREES[detail.degree as keyof typeof DEGREES]}</dd></>)}
-                    {detail.skills.length > 0 && (<><dt className="text-muted">Skills</dt><dd className="flex flex-wrap gap-1">{detail.skills.map((s) => <Chip key={s}>{s}</Chip>)}</dd></>)}
-                    <dt className="text-muted">Salary</dt>
-                    <dd>{formatSalary(detail) ? `${formatSalary(detail)}, before tax` : <span className="text-muted">Not listed in the job ad</span>}</dd>
-                  </dl>
-                  <a href={detail.url} target="_blank" rel="noopener noreferrer"
-                    className="mt-5 block rounded-lg bg-accent px-4 py-2.5 text-center font-medium text-white hover:opacity-90">
-                    Apply on {detail.company}&apos;s site ↗
-                  </a>
-                  <p className="mt-3 text-center text-xs text-muted">The full description is on {detail.company}&apos;s site.</p>
+                  <JobDetails job={detail} />
+                  <p className="mt-1 text-center text-xs"><a href={jobPath(detail)} className="text-muted underline">Link to this job</a></p>
                 </>
               )}
             </article>

@@ -7,7 +7,7 @@ CUR = r"(?:US\$|C\$|A\$|R\$|\$|€|£|₹|USD|EUR|GBP|RON|CHF|PLN|INR|CAD|AUD|SG
 NUM = r"\d{1,3}(?:[.,  ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
 AMOUNT = re.compile(rf"(?P<c1>{CUR})\s?(?P<n1>{NUM})(?P<k1>\s?[kK]\b)?|(?P<n2>{NUM})(?P<k2>\s?[kK]\b)?\s?(?P<c2>{CUR})(?![a-z])")
 SECOND = re.compile(  # "- $185,000", "to 71,500", "/year in our lowest market up to $185,000/year"
-    rf"\s*(?:\((?:USD|EUR|CAD)\))?(?:/\s*[a-z]+)?[^\d$€£\n]{{0,70}}?(?:-|–|—|\bto\b|\bbis\b|până la)\s*(?:{CUR}\s?)?(?P<n>{NUM})(?P<k>\s?[kK]\b)?",
+    rf"\s*(?:\((?:USD|EUR|CAD)\))?(?:/\s*[a-z]+)?[^\d$€£\n]{{0,70}}?(?:-|–|—|\bto\b|\bbis\b|până la|\bși\b|\bsi\b|\band\b|\bund\b)\s*(?:{CUR}\s?)?(?P<n>{NUM})(?P<k>\s?[kK]\b)?",
     re.I,
 )
 FIRST = re.compile(rf"(?P<n>{NUM})(?P<k>\s?[kK])?\s*(?:-|–|—|\bto\b|până la)\s*$", re.I)  # "8000 - " before "12000 RON"
@@ -29,7 +29,7 @@ def _number(s: str, k: str | None) -> float:
     return value * 1000 if k else value
 
 
-def _period(window: str, value: float) -> str:
+def _period(window: str, value: float, monthly: bool = False) -> str:
     w = window.lower()
     if re.search(r"/\s*h(ou)?r\b|per hour|hourly|an hour|pro stunde", w):
         return "hour"
@@ -37,7 +37,8 @@ def _period(window: str, value: float) -> str:
         return "month"
     if re.search(r"/\s*y(ea)?r\b|per year|annual|a year|pro jahr|jährlich|per annum|pe an|por ano|al año|anual", w):
         return "year"
-    return "hour" if value < 200 else "month" if value < 15_000 else "year"
+    # Romanian ads (lei/RON) state monthly gross pay, so 15,000 lei is a month, not a year
+    return "hour" if value < 200 else "month" if value < (100_000 if monthly else 15_000) else "year"
 
 
 def _currency(symbol: str, window: str, country: str | None) -> str:
@@ -65,7 +66,7 @@ def salary(text: str, country: str | None = None) -> tuple[float | None, float |
             if low < second <= 4 * low:
                 high, end = second, r.end()
         window = text[max(0, m.start() - 70): end + 60]
-        period = _period(window, low)
+        period = _period(window, low, monthly=(m.group("c1") or m.group("c2")).lower() in ("lei", "ron"))
         lo, hi = PLAUSIBLE[period]
         if not lo <= low <= hi:
             continue
