@@ -3,7 +3,7 @@
 **Every job in one place.** CareerSweep reads the careers sites of large companies every day and puts all their
 open jobs into one fast, searchable page. Each job links to the official job page, where people apply.
 
-Live: https://careersweep.vercel.app (October 2026: 69 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
+Live: https://www.careersweep.com (October 2026: 69 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
 
 ## What users can do
 
@@ -69,7 +69,8 @@ Vercel's environment variables, and optionally a root `.env` on your machine. It
 2. **GitHub:** add the repository secret `DATABASE_URL`, then **Actions → Daily job scan → Run workflow**.
    The first fill takes 1–3 hours; failures are emailed to you.
 3. **Vercel:** import the repo, Root Directory `web`, environment variable `DATABASE_URL` (Production and
-   Preview), Function Region next to the database (e.g. Dublin `dub1`).
+   Preview), Function Region next to the database (e.g. Dublin `dub1`). With a custom domain, also set
+   `SITE_URL` (Production) to the main address, e.g. `https://www.careersweep.com`.
 
 ## Local development
 
@@ -144,9 +145,12 @@ Supabase (Reports → Database) after each batch. Only move to Supabase Pro (~$2
 
 **Then: go public**
 
-6. **Buy the domain** careersweep.com (Cloudflare Registrar, ~$10/year) and connect it to Vercel. Then set the
-   Vercel environment variable `SITE_URL=https://careersweep.com` (sitemaps and job markup use it) and add the
-   domain in **Google Search Console** with its sitemaps, so Google starts listing job pages.
+6. ✅ **Domain** careersweep.com, bought 22 Oct 2026 at Cloudflare Registrar (~$10/year, auto-renew, WHOIS privacy).
+   DNS at Cloudflare: two `CNAME` records (`@` and `www`) to Vercel, **proxy off (grey cloud)**: Vercel already
+   provides HTTPS, CDN and DDoS protection. Main address `www.careersweep.com`; `careersweep.com` and
+   `careersweep.vercel.app` redirect to it (308). Vercel env var `SITE_URL=https://www.careersweep.com`
+   (sitemaps, canonical links and job markup use it). Next: **Google Search Console** (Domain property, submit
+   `sitemap.xml` and `jobs/sitemap/0.xml`…) and **Bing Webmaster Tools** (import from Search Console).
 7. **Promote and measure** for 2–3 months: friends, university groups, Romanian developer communities, Reddit.
    Watch Vercel Analytics. Decide on the next steps based on real traffic.
 8. **Login (phase 2, step H):** Supabase Auth (Google + email), profile page, saved jobs, admin page.
