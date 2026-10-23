@@ -30,10 +30,14 @@ def apply_posting(job: dict, posting: dict) -> dict:
     locs = [", ".join(filter(None, [(p.get("address") or {}).get(k) for k in ("addressLocality", "addressRegion", "addressCountry")]))
             for p in places] or job.get("locations") or []
     locs = [loc for loc in locs if loc]
+    remote = "TELECOMMUTE" in str(posting.get("jobLocationType"))
+    if not locs:  # remote jobs name only the countries they hire in: {"@type": "Country", "name": "India"}
+        allowed = posting.get("applicantLocationRequirements") or []
+        locs = [a.get("name") for a in (allowed if isinstance(allowed, list) else [allowed]) if a.get("name")]
     codes = [c for p in places if len(c := str((p.get("address") or {}).get("addressCountry") or "")) == 2 and c.isupper()]
     text = " ".join(str(posting.get(k) or "") for k in ("description", "responsibilities", "experienceRequirements"))
     return {**job, "title": posting.get("title") or job["title"], "locations": locs, "countries": list(dict.fromkeys(codes)) or countries_in(" | ".join(locs)),
-            "description": text, "posted_at": posting.get("datePosted")}
+            "description": text, "posted_at": posting.get("datePosted"), "work_mode": "remote" if remote else job.get("work_mode")}
 
 
 def list_jobs(c):

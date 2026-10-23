@@ -26,7 +26,8 @@ INSERT = (
     # no date, or a date in the future (Luxoft states "2026-11-01" in October): use the day we first saw it
     f"values (%s, least(coalesce(%s::timestamptz, now()), now()), {', '.join(['%s'] * len(COLUMNS))}) "
     # overwrite: a row rewritten here was stored incomplete (by an older scanner version)
-    "on conflict (company_id, source_id) do update set posted_at = excluded.posted_at, "
+    # a rewrite never makes a job look newer than when we first saved it
+    "on conflict (company_id, source_id) do update set posted_at = least(excluded.posted_at, jobs.posted_at), "
     + ", ".join(f"{c} = excluded.{c}" for c in COLUMNS if c != "source_id")
 )
 
