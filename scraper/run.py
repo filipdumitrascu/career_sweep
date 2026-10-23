@@ -23,11 +23,11 @@ COLUMNS = ["source_id", "title", "url", "locations", "countries", "places", "ski
            "salary_min", "salary_max", "salary_currency", "salary_period", "rules_version"]
 INSERT = (
     f"insert into jobs (company_id, posted_at, {', '.join(COLUMNS)}) "
-    # no date, or a date in the future (Luxoft states "2026-11-01" in October): use the day we first saw it
-    f"values (%s, least(coalesce(%s::timestamptz, now()), now()), {', '.join(['%s'] * len(COLUMNS))}) "
+    # the company's posting date, or null when unknown; a date in the future (Luxoft states "2026-11-01" in October)
+    # isn't a real posting date, so it is unknown too
+    f"values (%s, case when %s::timestamptz <= now() then %s::timestamptz end, {', '.join(['%s'] * len(COLUMNS))}) "
     # overwrite: a row rewritten here was stored incomplete (by an older scanner version)
-    # a rewrite never makes a job look newer than when we first saved it
-    "on conflict (company_id, source_id) do update set posted_at = least(excluded.posted_at, jobs.posted_at), "
+    "on conflict (company_id, source_id) do update set posted_at = excluded.posted_at, "
     + ", ".join(f"{c} = excluded.{c}" for c in COLUMNS if c != "source_id")
 )
 
@@ -77,7 +77,7 @@ def scan(company):
 
     with db() as conn, conn.transaction():
         with conn.cursor() as cur:
-            cur.executemany(INSERT, [(company_id, r.get("posted_at"), *(r.get(c) for c in COLUMNS)) for r in rows])
+            cur.executemany(INSERT, [(company_id, r.get("posted_at"), r.get("posted_at"), *(r.get(c) for c in COLUMNS)) for r in rows])
         # A sudden big drop means a partial/broken listing, not mass removal: keep the jobs until a good scan.
         removed = 0
         if len(listed) >= 0.5 * len(stored):

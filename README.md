@@ -111,6 +111,7 @@ Workflow for a change: branch → change → test locally → push the branch (V
   nothing is deleted that day (more likely a broken scan).
 - Unknown values stay unknown (no guessing); filters keep jobs that don't state a degree.
 - Salary is shown only when the ad states it, gross, in the ad's currency.
+- The posting date is shown only when the company states it; jobs without one are listed after dated jobs.
 
 ## What's next (in order)
 

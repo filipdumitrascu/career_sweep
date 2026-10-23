@@ -30,7 +30,7 @@ export function JobDetails({ job }: { job: JobDetail }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-1"><Tags job={job} /></div>
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <dt className="text-muted">Posted</dt><dd>{formatDate(job.posted_at)}</dd>
+        <dt className="text-muted">Posted</dt><dd>{job.posted_at ? formatDate(job.posted_at) : <span className="text-muted">Not stated by the company</span>}</dd>
         <dt className="text-muted">Location</dt>
         <dd>{job.locations.join(" · ") || job.countries.map(countryName).join(", ") || "Not stated"}</dd>
         <dt className="text-muted">Role</dt><dd>{FAMILIES[job.role_family as keyof typeof FAMILIES]}</dd>
@@ -56,7 +56,7 @@ export function JobLink({ job }: { job: JobRow }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="truncate font-medium">{job.title}</h3>
-          <time className="shrink-0 text-xs text-muted" dateTime={new Date(job.posted_at).toISOString()}>{formatDate(job.posted_at)}</time>
+          {job.posted_at && <time className="shrink-0 text-xs text-muted" dateTime={new Date(job.posted_at).toISOString()}>{formatDate(job.posted_at)}</time>}
         </div>
         <p className="truncate text-sm text-muted">
           {job.locations[0] ?? "Location not stated"}{job.locations.length > 1 && ` +${job.locations.length - 1}`}

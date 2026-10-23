@@ -11,5 +11,5 @@ export async function generateSitemaps() {
 export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
   await connection();
   const jobs = await sitemapJobs(Number(await id));
-  return jobs.map((j) => ({ url: SITE_URL + jobPath(j), lastModified: j.posted_at }));
+  return jobs.map((j) => ({ url: SITE_URL + jobPath(j), lastModified: j.posted_at ?? undefined }));
 }

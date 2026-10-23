@@ -47,7 +47,7 @@ export async function searchJobs(f: Filters) {
              j.salary_min, j.salary_max, j.salary_currency, j.salary_period, c.name as company, c.slug as company_slug, c.domain
       from jobs j join companies c on c.id = j.company_id
       where ${where(f)}
-      order by j.posted_at ${f.sort === "old" ? sql`asc` : sql`desc`}, j.id
+      order by j.posted_at ${f.sort === "old" ? sql`asc` : sql`desc`} nulls last, j.id  -- jobs without a date go last
       limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`,
     sql<{ total: number }[]>`select count(*)::int as total from jobs j join companies c on c.id = j.company_id where ${where(f)}`,
   ]);

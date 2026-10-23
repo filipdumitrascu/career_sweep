@@ -23,7 +23,7 @@ create table if not exists jobs (
   places          text[] not null default '{}',  -- 'Country:City' for the location filter, e.g. '{RO:Bucharest}'
   skills          text[] not null default '{}',  -- e.g. '{Python,AWS}', read from the description (not stored)
   search_text     text not null default '',      -- lowercase, no accents: title + skills + company (search box)
-  posted_at       timestamptz not null default now(),  -- company's date, else first time we saw it
+  posted_at       timestamptz,         -- the company's posting date; null when the site doesn't state one
   seniority       text,                -- intern|entry|mid|senior|staff|lead|director, null = unknown
   role_family     text,
   work_mode       text,                -- onsite|hybrid|remote
@@ -40,7 +40,7 @@ create table if not exists jobs (
 );
 
 create index if not exists jobs_countries_idx on jobs using gin (countries);
-create index if not exists jobs_recent        on jobs (posted_at desc);
+create index if not exists jobs_recent        on jobs (posted_at desc nulls last);  -- unknown dates sort last
 create index if not exists jobs_company_idx   on jobs (company_id);
 create index if not exists jobs_places_idx    on jobs using gin (places);
 create index if not exists jobs_search_trgm   on jobs using gin (search_text gin_trgm_ops);

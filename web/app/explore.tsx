@@ -77,7 +77,7 @@ export function Explore() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <h2 className="truncate font-medium">{r.title}</h2>
-                      <time className="shrink-0 text-xs text-muted" dateTime={r.posted_at}>{formatDate(r.posted_at)}</time>
+                      {r.posted_at && <time className="shrink-0 text-xs text-muted" dateTime={r.posted_at}>{formatDate(r.posted_at)}</time>}
                     </div>
                     <p className="truncate text-sm text-muted">
                       {r.company} · {r.locations[0] ?? "Location not stated"}

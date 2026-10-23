@@ -41,7 +41,7 @@ function jobPosting(j: JobDetail) {
     title: j.title,
     // shortcut: we don't store descriptions (storage budget), so this is a summary; Google may skip rich results for it
     description: `${summary(j)} Role: ${FAMILIES[j.role_family as keyof typeof FAMILIES]}.`,
-    datePosted: new Date(j.posted_at).toISOString(),
+    ...(j.posted_at && { datePosted: new Date(j.posted_at).toISOString() }),
     url: SITE_URL + jobPath(j),
     directApply: false,
     identifier: { "@type": "PropertyValue", name: j.company, value: j.id },

@@ -58,7 +58,7 @@ export type JobRow = {
   id: string;
   title: string;
   locations: string[];
-  posted_at: string;
+  posted_at: string | null; // null when the company doesn't state a posting date
   seniority: string | null;
   work_mode: string | null;
   office_days: number | null;

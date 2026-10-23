@@ -21,8 +21,8 @@ def list_jobs(c):
         if not found:
             break
         for j in found:
-            jobs[j["id"]] = {"source_id": j["id"], "title": j["title"], "url": f"{BASE}/{j['id']}",
-                             "posted_at": j.get("updated_at"), "locations": j.get("offices") or []}
+            # no posted_at: Zalando only gives "updated_at", which isn't the posting date
+            jobs[j["id"]] = {"source_id": j["id"], "title": j["title"], "url": f"{BASE}/{j['id']}", "locations": j.get("offices") or []}
         page += 1
     return list(jobs.values())
 

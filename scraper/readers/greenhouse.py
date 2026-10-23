@@ -14,7 +14,7 @@ def list_jobs(c):
             "title": j["title"],
             "url": j["absolute_url"],
             "description": html.unescape(j.get("content") or ""),  # content arrives HTML-escaped
-            "posted_at": j.get("first_published") or j.get("updated_at"),
+            "posted_at": j.get("first_published"),  # "updated_at" is not a posting date
             "locations": [j["location"]["name"]],
             # "country" in companies.toml covers boards with locations like "Headquarters eMAG Group"
             "countries": countries_in(j["location"]["name"]) or ([c["country"]] if c.get("country") else []),

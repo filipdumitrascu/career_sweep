@@ -41,7 +41,7 @@ export async function companyPage(slug: string) {
       select j.id, j.title, j.locations, j.posted_at, j.seniority, j.work_mode, j.office_days, j.employment_type,
              j.salary_min, j.salary_max, j.salary_currency, j.salary_period, c.name as company, c.slug as company_slug, c.domain
       from jobs j join companies c on c.id = j.company_id
-      where c.slug = ${slug} order by j.posted_at desc, j.id limit 50`,
+      where c.slug = ${slug} order by j.posted_at desc nulls last, j.id limit 50`,
   ]);
   return { company, offices: [...offices], countries: [...countries], recent: [...recent] };
 }
@@ -52,6 +52,6 @@ export const SITEMAP_SIZE = 20000;
 export const SITEMAP_FILES = 15;
 
 export async function sitemapJobs(chunk: number) {
-  return sql<{ id: string; title: string; posted_at: Date }[]>`
+  return sql<{ id: string; title: string; posted_at: Date | null }[]>`
     select id, title, posted_at from jobs order by id limit ${SITEMAP_SIZE} offset ${chunk * SITEMAP_SIZE}`;
 }
