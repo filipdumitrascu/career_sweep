@@ -46,6 +46,23 @@ def build_tree(vals):  # LeetCode level order; None = missing child
 """
 
 
+ITERATORS = ("list_iterator", "tuple_iterator", "list_reverseiterator")  # built-in types whose position Python exposes
+
+
+def iter_pos(v):
+    """(list or tuple, index of the item it returned last) for a list/tuple iterator, else None. -1 = none yet."""
+    kind = type(v).__name__
+    if kind not in ITERATORS:
+        return None
+    try:
+        _, args, *state = v.__reduce__()  # (iter, (seq,), index of the next item); no index once exhausted
+    except Exception:
+        return None
+    if not state:
+        return None
+    return args[0], state[0] + 1 if kind == "list_reverseiterator" else state[0] - 1
+
+
 def user_globals():
     g = {"__name__": "__main__", "__builtins__": __builtins__}
     exec(compile(PRELUDE, "<prelude>", "exec"), g)
@@ -226,7 +243,20 @@ def run(code):
             if name == "<module>":
                 name = "Global"
                 items = [(k, v) for k, v in items if not k.startswith("__") and (k not in given or given[k] is not v)]
-            frames.append({"name": name, "n": call_no.get(id(fr), 0), "locals": {k: enc(v, heap) for k, v in items if not isinstance(v, HIDDEN)}})
+            # A loop's iterator becomes a pointer on the list it walks. ".0" is the hidden iterator of a generator
+            # expression or comprehension: it's not shown, and its pointer takes the name of the loop variable
+            # (the local holding the current item). Other hidden iterators (over a range, a dict...) are dropped.
+            locs, iters = {}, []
+            items = [(k, v) for k, v in items if not isinstance(v, HIDDEN)]
+            for k, v in items:
+                pos = iter_pos(v)
+                if pos and 0 <= pos[1] < min(len(pos[0]), MAX_ITEMS):
+                    seq, i = pos
+                    label = next((n for n, x in items if n != k and x is seq[i]), "iter") if k == ".0" else k
+                    iters.append([enc(seq, heap)["r"], i, label])
+                if k != ".0":
+                    locs[k] = enc(v, heap)
+            frames.append({"name": name, "n": call_no.get(id(fr), 0), "locals": locs, **({"iters": iters} if iters else {})})
         if event == "return":
             frames[-1]["ret"] = enc(arg, heap)
         if event == "call":  # f_locals also holds the variables a nested function reads from outside
@@ -341,4 +371,9 @@ if __name__ == "__main__":
     assert isinstance(heapq.heappush, types.BuiltinFunctionType), "heapq restored after the run"
     t = json.loads(run("x = 1\nprint(to_list(build_list([1])))\n"))
     assert t["out"] == "[1]\n" and list(t["steps"][-1]["stack"][0]["locals"]) == ["x"], t["steps"][-1]
+    t = json.loads(run("box = [0, 2, 0]\nok = all(v == 0 for v in box)\n"))
+    marks = [f["iters"] for s in t["steps"] for f in s["stack"] if f.get("iters")]
+    assert list(dict.fromkeys(tuple(m[0][1:]) for m in marks)) == [(0, "v"), (1, "v")] and all(".0" not in f["locals"] for s in t["steps"] for f in s["stack"]), marks
+    t = json.loads(run("q = (3, 4)\nit = iter(q)\nnext(it)\n"))
+    assert t["steps"][-1]["stack"][0].get("iters", [[0, 0, "it"]])[0][1:] == [0, "it"] and "it" in t["steps"][-1]["stack"][0]["locals"], t["steps"][-1]
     print("tracer ok")

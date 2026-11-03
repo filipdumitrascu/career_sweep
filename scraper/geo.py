@@ -29,7 +29,7 @@ CITY_HINTS = {
     "nyc": "US", "sf": "US", "chicago": "US", "atlanta": "US", "sea": "US", "chi": "US", "atl": "US", "dc": "US",
     "bengaluru": "IN", "bangalore": "IN", "hyderabad": "IN", "sydney": "AU", "melbourne": "AU", "cdmx": "MX",
     "helsinki": "FI", "lisbon": "PT", "zurich": "CH", "stockholm": "SE", "copenhagen": "DK", "vienna": "AT",
-    "brussels": "BE", "milan": "IT", "prague": "CZ", "budapest": "HU", "krakow": "PL", "hamburg": "DE",
+    "brussels": "BE", "milan": "IT", "prague": "CZ", "budapest": "HU", "krakow": "PL", "hamburg": "DE", "sofia": "BG",
 }
 COUNTRIES = {**COUNTRY_NAMES, **CITY_HINTS}
 _PATTERN = re.compile(r"\b(" + "|".join(sorted(map(re.escape, COUNTRIES), key=len, reverse=True)) + r")\b", re.I)

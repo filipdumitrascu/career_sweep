@@ -10,7 +10,7 @@
 
 The home page (`/`) introduces both. Old search links (`/?q=java…`) redirect to `/apply?q=java…`.
 
-Live: https://www.careersweep.com (October 2026: 69 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
+Live: https://www.careersweep.com (November 2026: 72 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
 
 ## What users can do
 
@@ -29,11 +29,12 @@ Live: https://www.careersweep.com (October 2026: 69 companies; phase 1 ended wit
 
 ## Companies
 
-Accenture (15 countries), Adobe, Adyen, Airbnb, Amazon, Analog Devices, Apple, Atlassian, BCR, Bitdefender, Bolt,
+Accenture (15 countries), Adobe, Adyen, Airbnb, Alchemy, Amazon, Analog Devices, Apple, Atlassian, BCR, Bitdefender, Bolt,
 Booking.com, BorgWarner, Bosch, Cisco, Cloudflare, Continental, CrowdStrike, Databricks, Datadog, Deutsche Bank, DRW,
 eMAG, Electronic Arts, Endava, EPAM, Ericsson, Garmin, Globant, Google, HP, Hudson River Trading, IBM, IMC Trading,
 Infineon, ING, Intel, Jane Street, JetBrains, Jump Trading, Keysight, Lenovo, Libra Bank, LSEG, Luxoft, Microchip,
-Microsoft, Nagarro, Netflix, Nokia, NVIDIA, NXP, OpenAI, Optiver, Oracle, Orange, Renault Group, Salesforce, Spotify,
+Microsoft, Nagarro, Netflix, Nokia, NVIDIA, NXP, OpenAI, Optiver, Oracle, Orange, Procter & Gamble, Renault Group, Salesforce,
+Schwarz Digits (the former Schwarz IT), Spotify,
 Stripe, Susquehanna (SIG), Synopsys, Thales, Ubisoft, UiPath, Veridion, Vodafone, Wise, Zalando.
 
 ## How it works
@@ -57,7 +58,7 @@ Vercel (free Hobby plan): static Explore page; the browser fetches jobs as you f
 
 | Folder | What's inside |
 |---|---|
-| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday (splits companies above 2,000 jobs, e.g. NVIDIA), Greenhouse, SmartRecruiters, Ashby, Lever (Spotify), Eightfold (Microsoft, Ericsson, Infineon, Vodafone, Netflix), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), Jibe/iCIMS (Booking.com, SIG, Keysight, Garmin), `jsonld` for sites with schema.org job pages (Luxoft), plus company-specific ones (Amazon, Apple, Atlassian, Google, IBM, Accenture, EPAM, Globant, Bolt, Zalando) and `htmlpage` for small sites with plain job links (Veridion, Libra Bank) |
+| `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday (splits companies above 2,000 jobs, e.g. NVIDIA), Greenhouse, SmartRecruiters, Ashby, Lever (Spotify), Eightfold (Microsoft, Ericsson, Infineon, Vodafone, Netflix), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), Jibe/iCIMS (Booking.com, SIG, Keysight, Garmin), `jsonld` for sites with schema.org job pages (Luxoft), `schwarz` (Schwarz Group sites: search API + job sitemaps), plus company-specific ones (Amazon, Apple, Atlassian, Google, IBM, Accenture, EPAM, Globant, Bolt, Zalando) and `htmlpage` for small sites with plain job links (Veridion, Libra Bank) |
 | `web/` | Next.js 16 website: `app/page.tsx` (home), `app/apply` + `app/explore.tsx` (job search), `app/jobs/[id]`, `app/companies/`, `app/about`, `app/suggest` (pages), `app/filters.tsx` (filters), `app/nav.tsx` (header), `app/api/` (data endpoints), `app/*sitemap.ts` + `robots.ts` (for search engines), `lib/` (SQL, filter logic, labels) |
 | `web/app/visualize`, `web/components/`, `web/lib/structures.ts`, `web/public/` | See Your Code: `Visualizer.tsx` (editor, player), `Viz.tsx` (drawings), `structures.ts` (decides what each value is; pure, tested), `py-worker.js` + `tracer.py` (Python in the browser), `visualizer.css` (dark styles, all scoped to `.app`) |
 | `db/` | `schema.sql` for a fresh database; `migrations/` for changes to the live one |

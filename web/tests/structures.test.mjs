@@ -254,3 +254,11 @@ test("recursion tree: node and self arguments get short labels; no recursion, no
   const nested = trace("def count(n):\n    seen = []\n    def go(i):\n        seen.append(i)\n        if i < n:\n            go(i + 1)\n    go(0)\n    return seen\n\ncount(2)\n");
   assert.deepEqual(recursion(nested).calls.map((c) => c.label), ["go(0)", "go(1)", "go(2)"], "outer variables are not arguments");
 });
+
+test("a loop's iterator is a pointer on the list it walks, named after the loop variable", () => {
+  const t = trace("box = [0, 0, 3]\nok = all(v == 0 for v in box)\nit = iter(box)\nnext(it)\n");
+  const views = t.steps.map((s, i) => buildView(s, t.steps[i - 1], t));
+  const marks = views.map((v) => v[0].entries.find((e) => e.name === "box")?.marks).filter((m) => m && Object.keys(m).length);
+  assert.deepEqual([...new Set(marks.map((m) => JSON.stringify(m)))], ['{"0":["v"]}', '{"1":["v"]}', '{"2":["v"]}', '{"0":["it"]}']);
+  assert.ok(views.every((v) => v.every((f) => f.entries.every((e) => e.name !== ".0"))), "the hidden .0 iterator is not drawn");
+});

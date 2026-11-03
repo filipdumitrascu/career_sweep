@@ -11,7 +11,11 @@ export type HeapObj =
   | { t: "other"; v: string };
 type Obj = Extract<HeapObj, { t: "obj" }>;
 export type Heap = Record<string, HeapObj>;
-export type Frame = { name: string; n: number; locals: Record<string, Val>; ret?: Val; args?: string[] }; // args: parameter names, on call steps
+export type Frame = {
+  name: string; n: number; locals: Record<string, Val>; ret?: Val;
+  args?: string[]; // parameter names, on call steps
+  iters?: [number, number, string][]; // loop iterators: [list/tuple ref, index of the current item, pointer label]
+};
 export type Step = { line: number; event: string; stack: Frame[]; heap: Heap; out: string };
 export type Hints = {
   ptr: [string, string, string][]; // [scope (frame name), container, index var]
@@ -329,6 +333,7 @@ function marksFor(viz: Viz, ids: Set<number>, frames: Frame[], keys: (f: Frame) 
       if (len >= 0 && !(viz.kind === "array" && viz.tag === "set") && typeof x === "number" && x >= 0 && x <= len) add(String(x), p);
       if (viz.kind === "graph" && !viz.byRef && x !== undefined && isPrim(x)) add(fmt(x), p);
     }
+    for (const [r, i, label] of f.iters ?? []) if ((viz.kind === "array" || viz.kind === "heap") && ids.has(r) && i < len) add(String(i), label);
     if (viz.kind === "matrix") {
       for (const [sc, k, r, c] of ctx.cell) if (sc === f.name && ks.includes(k) && typeof L[r] === "number" && typeof L[c] === "number") add(`${L[r]},${L[c]}`, `${r},${c}`);
     }

@@ -524,3 +524,26 @@ platform = "htmlpage"
 list_url = "https://www.librabank.ro/Cariere"
 link = "/Cariere/[^\"]+/\\d+"
 location = "Bucharest, Romania"
+
+[[company]]
+slug = "alchemy"
+name = "Alchemy"
+domain = "alchemy.com"
+platform = "ashby"
+board = "alchemy"
+
+[[company]]
+slug = "procter-gamble"
+name = "Procter & Gamble"
+domain = "pg.com"
+platform = "phenom"
+host = "www.pgcareers.com"
+lang = "en_global"
+path = "global/en"
+
+[[company]]
+slug = "schwarz-digits"
+name = "Schwarz Digits (Schwarz IT)"
+domain = "schwarz-digits.de"
+platform = "schwarz"
+host = "schwarz-digits.de"
