@@ -67,9 +67,19 @@ export default function Visualizer() {
     worker.current = w;
   }, []); // callers set status "loading" (it already is on the first spawn)
 
+  // Next.js hides (doesn't unmount) a page you leave, and this cleanup runs then. Monaco can't come back from that,
+  // so the next show gets a new editor (code kept), a fresh worker and a fresh run.
+  const [editorKey, setEditorKey] = useState(0);
   useEffect(() => {
     spawn();
-    return () => worker.current?.terminate();
+    return () => {
+      worker.current?.terminate();
+      clearTimeout(timer.current);
+      setStatus("loading");
+      setPlaying(false);
+      setTrace(null);
+      setEditorKey((k) => k + 1);
+    };
   }, [spawn]);
 
   const send = (msg: object, onTimeout: (msg: string) => void) => {
@@ -165,6 +175,7 @@ export default function Visualizer() {
         </header>
         <div className={trace ? "editor visualizing" : "editor"}>
           <Editor
+            key={editorKey}
             language="python"
             theme="vs-dark"
             value={code}
