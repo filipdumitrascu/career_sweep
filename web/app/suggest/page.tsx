@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PageShell>
-      <div className="max-w-lg space-y-4 text-sm leading-relaxed">
+      <div className="mx-auto max-w-lg space-y-4 text-sm leading-relaxed">
         <h1 className="text-2xl font-semibold">Suggest a company</h1>
         <p>
           Which company&apos;s jobs should CareerSweep show? Check the <Link prefetch={false} href="/companies" className="text-accent hover:underline">list of companies</Link> first,

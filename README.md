@@ -1,7 +1,14 @@
 # CareerSweep
 
-**Every job in one place.** CareerSweep reads the careers sites of large companies every day and puts all their
-open jobs into one fast, searchable page. Each job links to the official job page, where people apply.
+**Every job in one place, and your code drawn step by step.** CareerSweep has two tools for CS students and developers:
+
+- **Apply** (`/apply`): CareerSweep reads the careers sites of large companies every day and puts all their open jobs
+  into one fast, searchable page. Each job links to the official job page, where people apply.
+- **Visualize** (`/visualize`, "See Your Code"): paste Python and step through it line by line, with the call stack
+  and data structures drawn (arrays, hash maps, linked lists, trees, graphs, heaps, union-find, grids, recursion
+  trees). The code runs in the visitor's browser, so it costs nothing to host.
+
+The home page (`/`) introduces both. Old search links (`/?q=java…`) redirect to `/apply?q=java…`.
 
 Live: https://www.careersweep.com (October 2026: 69 companies; phase 1 ended with 42 companies, ~60,000 jobs, 84 MB of the free 500 MB).
 
@@ -16,6 +23,9 @@ Live: https://www.careersweep.com (October 2026: 69 companies; phase 1 ended wit
 - Open **one page per job** (`/jobs/123-title`) and **one page per company** (`/companies/google`) with its offices
   and latest jobs. Search engines can list these pages (sitemaps + schema.org `JobPosting` markup).
 - Read **About / Contact**, or **suggest a company** to add (by email to careersweep.contact@gmail.com).
+
+- **Visualize code:** Prev / Next / Play and ← / → move through the run; drag the panel edges to resize. A run stops
+  after 3,000 steps or 15 seconds.
 
 ## Companies
 
@@ -48,13 +58,28 @@ Vercel (free Hobby plan): static Explore page; the browser fetches jobs as you f
 | Folder | What's inside |
 |---|---|
 | `scraper/` | Python scanner. `readers/` has one file per hiring platform: Workday (splits companies above 2,000 jobs, e.g. NVIDIA), Greenhouse, SmartRecruiters, Ashby, Lever (Spotify), Eightfold (Microsoft, Ericsson, Infineon, Vodafone, Netflix), Oracle Cloud (Oracle, Nokia), Phenom (Thales, Orange), Avature (Lenovo, EA), Radancy (Synopsys, ING), SuccessFactors (BCR), Jibe/iCIMS (Booking.com, SIG, Keysight, Garmin), `jsonld` for sites with schema.org job pages (Luxoft), plus company-specific ones (Amazon, Apple, Atlassian, Google, IBM, Accenture, EPAM, Globant, Bolt, Zalando) and `htmlpage` for small sites with plain job links (Veridion, Libra Bank) |
-| `web/` | Next.js 16 website: `app/explore.tsx` (search page), `app/jobs/[id]`, `app/companies/`, `app/about`, `app/suggest` (pages), `app/filters.tsx` (filters), `app/api/` (data endpoints), `app/*sitemap.ts` + `robots.ts` (for search engines), `lib/` (SQL, filter logic, labels) |
+| `web/` | Next.js 16 website: `app/page.tsx` (home), `app/apply` + `app/explore.tsx` (job search), `app/jobs/[id]`, `app/companies/`, `app/about`, `app/suggest` (pages), `app/filters.tsx` (filters), `app/nav.tsx` (header), `app/api/` (data endpoints), `app/*sitemap.ts` + `robots.ts` (for search engines), `lib/` (SQL, filter logic, labels) |
+| `web/app/visualize`, `web/components/`, `web/lib/structures.ts`, `web/public/` | See Your Code: `Visualizer.tsx` (editor, player), `Viz.tsx` (drawings), `structures.ts` (decides what each value is; pure, tested), `py-worker.js` + `tracer.py` (Python in the browser), `visualizer.css` (dark styles, all scoped to `.app`) |
 | `db/` | `schema.sql` for a fresh database; `migrations/` for changes to the live one |
 | `.github/workflows/scrape.yml` | The daily scan |
 
 **Why it's fast:** the page is static, so it loads instantly. Each filter change is one small API request;
 quick clicks are merged into one. Repeated searches come from Vercel's CDN without touching the database.
 Search uses a trigram index, locations use GIN indexes, and the filter lists are precomputed after each scan.
+
+**How the visualizer works:**
+
+```
+Monaco editor ──postMessage──▶ Web Worker (public/py-worker.js)
+                               Pyodide 0.27.2 (CPython 3.12 in WebAssembly, from the jsdelivr CDN)
+                               runs public/tracer.py: run(code) → one snapshot per line, call and return
+◀── JSON ── lib/structures.ts decides what each value is → components/Viz.tsx draws it (HTML/SVG)
+```
+
+The page kills and restarts the worker after 15 s (the only way to stop a runaway builtin). Playback replays the
+recorded trace. What gets drawn depends on the data's shape and the code's syntax, never on names: a field pointing to
+the same class is a link (1 → linked list, 2 → binary tree, in-degree > 1 → graph), a list passed to `heapq` is a
+heap, ints used as indexes are pointers, `parent[x] != x` is union-find, `tree[2*i]` is a segment tree.
 
 ## Secrets
 
@@ -86,7 +111,10 @@ python3 -m venv .venv && .venv/bin/pip install -r scraper/requirements.txt
 cd web && npm install
 echo "DATABASE_URL=$DATABASE_URL" > .env.local
 npm run dev                                   # http://localhost:3000
+npm test                                      # visualizer: tracer self-check + structure tests (needs python3)
 ```
+
+The visualizer needs no database: `/visualize` works even without Docker.
 
 Workflow for a change: branch → change → test locally → push the branch (Vercel gives a preview link) → merge to `main`.
 
@@ -176,5 +204,6 @@ Supabase (Reports → Database) after each batch. Only move to Supabase Pro (~$2
 - **Backups:** not needed for jobs (the scan can rebuild them), but needed once users and accounts exist.
 - **Trademark check** for "CareerSweep" (TMview) before spending on marketing.
 
-Full history of decisions: `docs/HISTORY.md` (§14: state at the end of phase 1; §16: pages, SEO and 27 more companies).
+Full history of decisions: `docs/HISTORY.md` (§14: state at the end of phase 1; §16: pages, SEO and 27 more companies;
+§19: merging See Your Code into the site).
 Rules and known quirks: `docs/HISTORY.md` §17.

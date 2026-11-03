@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/companies/[slug]"
   };
 }
 
-const search = (slug: string, loc?: string) => `/?company=${slug}${loc ? `&loc=${encodeURIComponent(loc)}` : ""}`;
+const search = (slug: string, loc?: string) => `/apply?company=${slug}${loc ? `&loc=${encodeURIComponent(loc)}` : ""}`;
 
 async function Company({ params }: Pick<PageProps<"/companies/[slug]">, "params">) {
   const data = await companyPage((await params).slug);

@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "python3 public/tracer.py && node --experimental-strip-types --no-warnings --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "@vercel/analytics": "^2.0.1",
     "next": "16.4.2",
     "postgres": "^3.4.9",

@@ -9,6 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const companies = await companyList();
   return [
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/apply`, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/visualize`, changeFrequency: "monthly" },
     { url: `${SITE_URL}/companies`, changeFrequency: "daily" },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly" },
     { url: `${SITE_URL}/suggest`, changeFrequency: "monthly" },

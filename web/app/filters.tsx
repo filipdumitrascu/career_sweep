@@ -31,7 +31,7 @@ export function SearchBar({ value, sort, set, loading }: { value: string; sort: 
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="order-last flex basis-full items-center gap-2 sm:order-none sm:flex-1 sm:basis-auto">
+    <div className="order-last flex basis-full items-center gap-2 md:order-none">
       <input
         type="search"
         value={q}

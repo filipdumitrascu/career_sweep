@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FilterPanel, Logo, SearchBar } from "./filters";
 import { JobDetails, Tags } from "./job-bits";
-import { Brand, NavLinks } from "./nav";
+import { SiteHeader } from "./nav";
 import { PAGE_SIZE, parseFilters, toQuery, type Facets, type Filters, type JobDetail, type JobRow } from "@/lib/filters";
 import { formatDate, formatSalary, jobPath } from "@/lib/labels";
 
@@ -40,7 +40,7 @@ export function Explore() {
   const go = (f: Filters, id: string, push = false) => {
     const p = new URLSearchParams(toQuery(f));
     if (id) p.set("job", id);
-    window.history[push ? "pushState" : "replaceState"](null, "", p.size ? `/?${p}` : "/");
+    window.history[push ? "pushState" : "replaceState"](null, "", p.size ? `/apply?${p}` : "/apply");
   };
   const set = (changes: Partial<Filters>) => go({ ...filters, page: 1, ...changes }, "");
   const openJob = (id: string) => go(filters, id, !!id);
@@ -52,13 +52,9 @@ export function Explore() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-          <Brand />
-          <SearchBar value={filters.q} sort={filters.sort} set={set} loading={results.loading} />
-          <NavLinks />
-        </div>
-      </header>
+      <SiteHeader wide>
+        <SearchBar value={filters.q} sort={filters.sort} set={set} loading={results.loading} />
+      </SiteHeader>
 
       <main className="mx-auto grid max-w-[1500px] gap-x-6 px-4 lg:grid-cols-[270px_minmax(0,1fr)_minmax(0,1.1fr)]">
         <FilterPanel filters={filters} set={set} facets={facets.data} />
