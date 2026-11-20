@@ -482,3 +482,27 @@ identity, not by name), so you see `freq` walk along `char_freq` and stop where 
 (`it = iter(nums)`) gets a pointer named `it`. Hidden iterators over a range, a dict or a string are dropped
 (nothing useful to point at). Test: `tests/structures.test.mjs` ("a loop's iterator is a pointer…").
 
+## 21. Daily "run failed" emails and Vercel CPU (20 November 2026)
+
+**Why the scan fails.** A check of every reader (list only, no database) found all 72 companies fine except
+Workday: every Workday company (Adobe, Cisco, Intel, NVIDIA, Salesforce, Deutsche Bank, HP, LSEG, Microchip,
+BorgWarner, Renault, Analog Devices, CrowdStrike) answers `429` with `Cf-Mitigated: challenge`: Cloudflare now puts
+a bot check in front of Workday's job API for our Python client, even for a single request (plain `curl` still
+passes, so it looks at how the client connects, not at the speed). NXP's Workday site redirects to Workday's
+maintenance page (`422`), probably temporary. Not bypassed on purpose (same rule as SAP/Cognizant: no disguising the
+scanner). A failed company keeps its old jobs (nothing is deleted), so those jobs go stale until decided.
+
+**Vercel "Fluid Active CPU 3h 4m / 4h" (Hobby limit).** Job pages are Partial Prerender: the shell comes from the
+CDN, the job itself is rendered by a function on every visit, so crawlers reading ~80,000 job pages cost CPU.
+Sitemaps (15 files, up to 3 MB) were rebuilt on every request (`x-vercel-cache: MISS`). Changes:
+- `robots.txt` disallows crawlers that bring no visitors (AI training: GPTBot, ClaudeBot, CCBot, Bytespider,
+  Amazonbot, meta-externalagent…; SEO tools: AhrefsBot, SemrushBot, MJ12bot, DotBot…). Search engines and
+  OAI-SearchBot stay allowed.
+- `next.config.ts` adds `Vercel-CDN-Cache-Control: max-age=86400` to `/sitemap.xml` and `/jobs/sitemap/:id`.
+  Check after deploy: the second request for a sitemap should say `x-vercel-cache: HIT`.
+- If job pages are still the top CPU route (Vercel → Usage / Observability), the next step is ISR for job pages
+  (`generateStaticParams` with a placeholder id), weighed against Hobby's ISR write limit.
+
+Also seen: `next build` stops once on Next 16.4.2 with a security notice (7 moderate advisories, several about
+`use cache`/Cache Components); fixed in 16.4.6 (patch update), not applied yet.
+
