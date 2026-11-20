@@ -1,8 +1,6 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SITE_URL } from "@/lib/labels";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: "CareerSweep - every job in one place, and your code drawn step by step", template: "%s | CareerSweep" },
-  description: "Search jobs from Google, Microsoft, Amazon and more, updated daily, and step through your Python code with drawn arrays, trees and graphs.",
+  title: "See Your Code",
+  description: "Step through Python code line by line.",
+  robots: { index: false, follow: false }, // private site
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,7 +26,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full font-sans">
         {children}
-        <Analytics />
       </body>
     </html>
   );

@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "archive/**", // the paused job search, not part of the site
   ]),
 ]);
 

@@ -506,3 +506,26 @@ Sitemaps (15 files, up to 3 MB) were rebuilt on every request (`x-vercel-cache: 
 Also seen: `next build` stops once on Next 16.4.2 with a security notice (7 moderate advisories, several about
 `use cache`/Cache Components); fixed in 16.4.6 (patch update), not applied yet.
 
+## 22. Job search paused; the site is a private visualizer (20 November 2026)
+
+You decided to stop the job search and keep only the visualizer, for yourself.
+- **Site:** `/` is the visualizer (no header, no links to job pages); `/visualize` redirects to `/`. All job code
+  (pages, API, nav, sitemaps, `lib/` SQL and labels, the old `next.config.ts`) moved unchanged to
+  `web/archive/jobs/`, which nothing imports (excluded from TypeScript and ESLint). Restart steps:
+  `web/archive/jobs/README.md`. Vercel Analytics left the layout. `robots.txt` disallows everything; pages say noindex.
+- **Private:** `web/proxy.ts` asks for HTTP Basic Auth on every path except Next's hashed build files and the icon.
+  Password = Vercel env var `SITE_PASSWORD` (any user name). Without the variable, nobody gets in. The check
+  (`lib/auth.ts`) compares SHA-256 digests with `timingSafeEqual`; tested in `tests/proxy.test.mjs`. Checked in
+  Chrome: one password prompt, then the Python worker's files load with it and code runs.
+- **Scraper:** the daily `schedule` in `.github/workflows/scrape.yml` is commented out ("Run workflow" still works).
+  The 14 Workday companies moved to `scraper/companies_blocked.toml` (not read by the scanner): Workday answers our
+  scanner with a Cloudflare bot check (§21). That is a deliberate protection, so it will likely last, but it is not
+  provably permanent; the blocks are kept to try again later.
+- **Database:** emptied by you in Supabase (SQL in the reply of that day: `truncate jobs, companies restart identity`
+  plus refreshing the two materialized views). Tables and indexes stay, so a restart is one "Run workflow".
+- Kept on purpose: the `postgres` and `@vercel/analytics` dependencies (the archive needs them to restart).
+
+- Same day: Next.js and eslint-config-next 16.4.2 → **16.4.6** (fixes 7 moderate advisories, several about
+  `use cache`/Cache Components); the build no longer stops with the security notice. Two low advisories remain in
+  the editor's dependencies (monaco-editor/dompurify). README rewritten to describe only what exists now (private
+  visualizer, archived scraper); the old roadmap (SRL, ads, Pro, promotion) lives only in this file and in git.

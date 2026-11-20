@@ -1,8 +1,10 @@
 name: Daily job scan
 
 on:
-  schedule:
-    - cron: "0 4 * * *"   # 04:00 UTC = 07:00 in Romania
+  # Paused (November 2026): the job search is off the site and the database is empty. To restart, uncomment the
+  # schedule below, or press "Run workflow" once to refill the database.
+  # schedule:
+  #   - cron: "0 4 * * *"   # 04:00 UTC = 07:00 in Romania
   workflow_dispatch:       # "Run workflow" button for manual runs
 
 jobs:
